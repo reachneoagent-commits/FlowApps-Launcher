@@ -5,14 +5,14 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use flowapps_launcher_core::protocol::{Backend, Capabilities, Command, Event, JobPhase, LatestRelease, Origin, Source};
 use flowapps_launcher_core::release::{Asset, Release};
 use flowapps_launcher_core::status::InstallSource;
 use flowapps_launcher_core::{Arch, Installed, Os, Platform, SUITE, version};
 use flowapps_launcher_ui_egui::settings::ViewMode;
 use flowapps_launcher_ui_egui::{Host, LauncherUi, Settings};
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 
 const NOW: i64 = 1_791_500_000;
 
@@ -28,7 +28,7 @@ impl Backend for Fake {
         std::mem::take(&mut self.events)
     }
     fn capabilities(&self) -> Capabilities {
-        Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: true }
+        Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: true, desktop_shortcuts: false }
     }
     fn platform(&self) -> Option<Platform> {
         Some(Platform { os: self.os, arch: Arch::Arm64 })
@@ -99,20 +99,24 @@ fn harness_on(view: ViewMode, os: Os) -> Harness<'static, Option<LauncherUi>> {
     let mut backend = Some(Fake { events: events(), clock: Rc::new(Cell::new(NOW)), os });
     let settings =
         Settings { view, notify: false, language: "hu".into(), theme: flowapps_launcher_ui_egui::theme::ThemeChoice::Dark, ..Settings::default() };
-    Harness::builder().with_size(egui::vec2(1180.0, 900.0)).with_theme(egui::Theme::Dark).build_ui_state(
-        move |ui, state: &mut Option<LauncherUi>| {
-            if state.is_none()
-                && let Some(b) = backend.take()
-            {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), settings.clone()));
-            }
-            if let Some(l) = state.as_mut() {
-                l.logic(&ui.ctx().clone(), &mut DesktopHost);
-                l.ui(ui, &mut DesktopHost);
-            }
-        },
-        None,
-    )
+    Harness::builder()
+        .with_context_setup(flowapps_launcher_ui_egui::framework::install_headless)
+        .with_size(egui::vec2(1180.0, 900.0))
+        .with_theme(egui::Theme::Dark)
+        .build_ui_state(
+            move |ui, state: &mut Option<LauncherUi>| {
+                if state.is_none()
+                    && let Some(b) = backend.take()
+                {
+                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), settings.clone()));
+                }
+                if let Some(l) = state.as_mut() {
+                    l.logic(&ui.ctx().clone(), &mut DesktopHost);
+                    l.ui(ui, &mut DesktopHost);
+                }
+            },
+            None,
+        )
 }
 
 fn snapshot(h: &mut Harness<'_, Option<LauncherUi>>, name: &str) {

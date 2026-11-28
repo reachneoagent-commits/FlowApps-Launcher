@@ -6,11 +6,11 @@
 use flowapps_launcher_core::CraftApp;
 use std::sync::Arc;
 
+use egui::{Color32, CornerRadius, Id, Margin, Order, Rect, RichText, Sense, Stroke, Ui, emath::easing, pos2, vec2};
 use flowapps_launcher_core::details::AppDetails;
 use flowapps_launcher_core::platform::pick_asset;
 use flowapps_launcher_core::protocol::Command;
 use flowapps_launcher_core::status::AppStatus;
-use egui::{Color32, CornerRadius, Id, Margin, Order, Rect, RichText, Sense, Stroke, Ui, emath::easing, pos2, vec2};
 
 use crate::app::LauncherUi;
 use crate::i18n::{current, tr_ctx};

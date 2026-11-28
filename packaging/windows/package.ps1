@@ -22,13 +22,16 @@
 #>
 param(
   [ValidateSet('x64', 'x86', 'arm64')] [string] $Arch = 'x64',
-  [switch] $SkipBuild
+  [switch] $SkipBuild,
+  [string] $CatalogOutputDir
 )
 $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # ---- app-specific values ----------------------------------------------------------------------
 $Pkg = 'flowapps-launcher'          # cargo package and binary
+$GatewayPkg = 'flowapps-launcher-mcp' # cargo package of the shipped craft-ai-mcp gateway
+$GatewayExe = 'craft-ai-mcp.exe'
 $AppName = 'FlowApps'      # display name
 
 function Invoke-Native([string] $What, [scriptblock] $Block) {
@@ -67,7 +70,30 @@ if (-not $SkipBuild) {
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
   # Fail the build (rather than warn) if the icon/VERSIONINFO can't be embedded.
   $env:FLOWAPPS_LAUNCHER_REQUIRE_WINRES = '1'
-  Invoke-Native "cargo build ($Target)" { cargo build --release --locked -p $Pkg --target $Target }
+  # The launcher and the craft-ai-mcp gateway it ships (Settings › AI agents).
+  # Cargo reports the exact core build-script OUT_DIR, including for a fresh cached build.
+  # Keep compiler diagnostics visible, but select the verified outputs from this build only.
+  Invoke-Native "cargo build ($Target)" {
+    cargo build --release --locked -p $Pkg -p $GatewayPkg --target $Target --message-format=json-render-diagnostics |
+      ForEach-Object {
+        $message = $_ | ConvertFrom-Json
+        if ($message.reason -eq 'compiler-message') { Write-Host $message.message.rendered }
+        if ($message.reason -eq 'build-script-executed' -and
+            $message.package_id -match '#flowapps-launcher-core@') {
+          $script:CatalogOutputDir = $message.out_dir
+        }
+      }
+  }
+} elseif (-not $CatalogOutputDir) {
+  # -SkipBuild is for a previously built binary. Never guess between stale hashed OUT_DIRs.
+  $outputs = @(Get-ChildItem -Directory -Path (Join-Path $TargetDir "$Target\release\build") -Filter 'out' -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.Parent.Name -like 'flowapps-launcher-core-*' -or $_.Parent.Parent.Name -eq 'flowapps-launcher-core' } |
+    ForEach-Object { $_.FullName } |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_ 'catalog.toml') })
+  if ($outputs.Count -eq 1) { $CatalogOutputDir = $outputs[0] }
+}
+if (-not $CatalogOutputDir -or -not (Test-Path -LiteralPath (Join-Path $CatalogOutputDir 'catalog.toml'))) {
+  throw 'Missing verified launcher catalog build output. Build the launcher first (FlowApps builds its catalog from crates/core/catalog.toml), or pass -CatalogOutputDir for the exact prebuilt binary.'
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"
@@ -86,6 +112,11 @@ $h = Get-PeHeader (Join-Path $Bin $Exe)
 if ($h.Machine -ne $Machine) { throw "$Exe is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
 if ($h.Subsystem -ne 2) { throw "$Exe has PE subsystem $($h.Subsystem), expected 2 (Windows GUI)" }
 Write-Output "ok ${Exe}: $Arch, PE subsystem $($h.Subsystem)"
+# The gateway talks to MCP clients over stdin and stdout, so it stays a console program (3).
+$g = Get-PeHeader (Join-Path $Bin $GatewayExe)
+if ($g.Machine -ne $Machine) { throw "$GatewayExe is for machine 0x$('{0:X}' -f $g.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
+if ($g.Subsystem -ne 3) { throw "$GatewayExe has PE subsystem $($g.Subsystem), expected 3 (console)" }
+Write-Output "ok ${GatewayExe}: $Arch, PE subsystem $($g.Subsystem)"
 
 $Stage = Join-Path $TargetDir "windows-package\$Arch"
 Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
@@ -93,8 +124,10 @@ New-Item -ItemType Directory -Force -Path $Stage | Out-Null
 # Dependency font notices are required even without optional craft-fonts.
 Copy-Item -LiteralPath (Join-Path $Root 'NOTICE') -Destination $Stage
 Copy-Item (Join-Path $Bin $Exe) $Stage
+Copy-Item (Join-Path $Bin $GatewayExe) $Stage
 
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage $Exe)
+& (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage $GatewayExe)
 
 # ---- MSI ---------------------------------------------------------------------------------------
 # The setup wizard's art, drawn here (System.Drawing) in getartcraft.com's style so the MSI shows
@@ -197,6 +230,7 @@ $Portable = Join-Path $TargetDir "windows-package\$Pkg-$Version-windows-$Arch-po
 Remove-Item -Recurse -Force $Portable -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $Portable | Out-Null
 Copy-Item (Join-Path $Stage $Exe) $Portable
+Copy-Item (Join-Path $Stage $GatewayExe) $Portable
 foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md') {
   $p = Join-Path $Root $f
   if (Test-Path $p) { Copy-Item $p $Portable }

@@ -10,8 +10,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use flowapps_launcher_core::protocol::VersionTrack;
 use craft_update::pins::{Pins, VersionTrack as SharedTrack};
+use flowapps_launcher_core::protocol::VersionTrack;
 
 fn shared(track: &VersionTrack) -> SharedTrack {
     match track {

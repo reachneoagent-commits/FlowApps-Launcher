@@ -6,14 +6,14 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use flowapps_launcher_core::protocol::{Backend, Capabilities, Command, Event, JobPhase, LatestRelease, Origin, PausedDownload, Source};
 use flowapps_launcher_core::release::{Asset, Release};
 use flowapps_launcher_core::status::InstallSource;
 use flowapps_launcher_core::{Arch, Installed, Os, Platform, SUITE, version};
 use flowapps_launcher_ui_egui::settings::ViewMode;
 use flowapps_launcher_ui_egui::{Host, LauncherUi, Settings};
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 
 const NOW: i64 = 1_791_500_000;
 
@@ -32,7 +32,7 @@ impl Backend for Fake {
         std::mem::take(&mut self.events)
     }
     fn capabilities(&self) -> Capabilities {
-        Capabilities { manage_apps: self.manage, reveal_label: "Show in Finder", self_update: self.manage }
+        Capabilities { manage_apps: self.manage, reveal_label: "Show in Finder", self_update: self.manage, desktop_shortcuts: false }
     }
     fn platform(&self) -> Option<Platform> {
         Some(Platform { os: Os::MacOs, arch: Arch::Arm64 })
@@ -119,26 +119,30 @@ fn harness_language(
     let sent2 = sent.clone();
     let mut backend = Some(Fake { events: events(), sent: sent2, manage, clock: Rc::new(Cell::new(NOW)) });
     let settings = Settings { view, notify: false, language: language.into(), ..Settings::default() };
-    let harness = Harness::builder().with_size(egui::vec2(1180.0, 900.0)).with_theme(theme).build_ui_state(
-        move |ui, state: &mut Option<LauncherUi>| {
-            if state.is_none()
-                && let Some(b) = backend.take()
-            {
-                let mut s = settings.clone();
-                s.theme = if theme == egui::Theme::Dark {
-                    flowapps_launcher_ui_egui::theme::ThemeChoice::Dark
-                } else {
-                    flowapps_launcher_ui_egui::theme::ThemeChoice::Light
-                };
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), s));
-            }
-            if let Some(l) = state.as_mut() {
-                l.logic(&ui.ctx().clone(), &mut NoHost);
-                l.ui(ui, &mut NoHost);
-            }
-        },
-        None,
-    );
+    let harness = Harness::builder()
+        .with_context_setup(flowapps_launcher_ui_egui::framework::install_headless)
+        .with_size(egui::vec2(1180.0, 900.0))
+        .with_theme(theme)
+        .build_ui_state(
+            move |ui, state: &mut Option<LauncherUi>| {
+                if state.is_none()
+                    && let Some(b) = backend.take()
+                {
+                    let mut s = settings.clone();
+                    s.theme = if theme == egui::Theme::Dark {
+                        flowapps_launcher_ui_egui::theme::ThemeChoice::Dark
+                    } else {
+                        flowapps_launcher_ui_egui::theme::ThemeChoice::Light
+                    };
+                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), s));
+                }
+                if let Some(l) = state.as_mut() {
+                    l.logic(&ui.ctx().clone(), &mut NoHost);
+                    l.ui(ui, &mut NoHost);
+                }
+            },
+            None,
+        );
     (harness, sent)
 }
 
@@ -194,7 +198,16 @@ fn georgian_switches_persists_and_keeps_install_actions() {
     snapshot(&mut h, "grid-ka-dark");
     h.get_by_label("ყველას განახლება (2)").click();
     h.run_steps(2);
-    let installs: Vec<_> = sent.borrow().iter().filter_map(|c| if let Command::Install { app } = c { Some(app.clone()) } else { None }).collect();
+    // One InstallAll where updates are batched (always on Linux), else one Install per app.
+    let installs: Vec<_> = sent
+        .borrow()
+        .iter()
+        .flat_map(|c| match c {
+            Command::Install { app } => vec![app.clone()],
+            Command::InstallAll { apps } => apps.clone(),
+            _ => vec![],
+        })
+        .collect();
     assert_eq!(installs, ["photocraft", "effectcraft"]);
 
     let (mut table, _) = harness_language(ViewMode::Table, egui::Theme::Light, true, &restored.language);

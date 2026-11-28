@@ -16,12 +16,16 @@ struct App {
     ink_light: [u8; 3],
     ink_dark: [u8; 3],
     repo: String,
+    former_repo: Option<String>,
+    #[serde(default)]
     former_ids: Vec<String>,
+    #[serde(default)]
     former_names: Vec<String>,
     kind: String,
     publisher: String,
     msi_publisher: Option<String>,
     bundle: Option<String>,
+    #[serde(default)]
     former_bundles: Vec<String>,
     site: Option<String>,
     mac_team: Option<String>,
@@ -54,9 +58,20 @@ fn optional(s: &Option<String>) -> String {
 fn slice(items: &[String]) -> String {
     format!("&{items:?}")
 }
+// FlowApps builds from its own `catalog.toml`, with no network access. Upstream fetches
+// ArtCraft's signed catalog from getartcraft.com here; FlowApps never installs from it.
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=catalog.toml");
-    let manifest: Manifest = toml::from_str(&fs::read_to_string("catalog.toml")?)?;
+    let text = fs::read_to_string("catalog.toml")?;
+    let manifest: Manifest = toml::from_str(&text)?;
+    let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("OUT_DIR missing")?);
+    // `hosted_catalog` compiles these in. The empty signature never verifies, so nothing
+    // treats the bundled catalog as a signed website catalog.
+    fs::write(out.join("catalog.toml"), &text)?;
+    fs::write(out.join("catalog.toml.sig"), "")?;
+    // The Windows installer artwork lists official apps in catalog order.
+    let installer_apps = manifest.apps.iter().filter(|a| a.kind == "official").map(|a| a.id.as_str()).collect::<Vec<_>>().join("\n");
+    fs::write(out.join("installer-apps.txt"), installer_apps)?;
     let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len());
     let count = manifest.apps.iter().filter(|a| a.details.is_some()).count();
     let mut details = format!("pub const DETAILS: [AppDetails; {count}] = [\n");
@@ -68,7 +83,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         writeln!(
             apps,
-            "CraftApp {{ id: {:?}, name: {:?}, tagline: {:?}, color: {:?}, ink_light: {:?}, ink_dark: {:?}, repo: {:?}, former_ids: {}, former_names: {}, kind: AppKind::{kind}, publisher: {:?}, msi_publisher: {}, bundle: {}, former_bundles: {}, site: {}, mac_team: {}, mac_bundle_name: {} }},",
+            "CraftApp {{ id: {:?}, name: {:?}, tagline: {:?}, color: {:?}, ink_light: {:?}, ink_dark: {:?}, repo: {:?}, former_repo: {}, former_ids: {}, former_names: {}, kind: AppKind::{kind}, publisher: {:?}, msi_publisher: {}, bundle: {}, former_bundles: {}, site: {}, mac_team: {}, mac_bundle_name: {} }},",
             app.id,
             app.name,
             app.tagline,
@@ -76,6 +91,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             app.ink_light,
             app.ink_dark,
             app.repo,
+            optional(&app.former_repo),
             slice(&app.former_ids),
             slice(&app.former_names),
             app.publisher,
@@ -104,7 +120,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     apps.push_str("];\n");
     details.push_str("];\n");
-    let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("OUT_DIR missing")?);
     fs::write(out.join("catalog.rs"), apps)?;
     fs::write(out.join("details.rs"), details)?;
     Ok(())
