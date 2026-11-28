@@ -75,8 +75,20 @@ pub const REPOS: &[Repo] = &[
         release: Some(Release::Workflow("gramflow-release.yml")),
     },
     Repo { name: "Voxflow", repo: "reachneoagent-commits/voxflow", check: CHECK, prepare: PREPARE, release: Some(Release::Workflow("release.yml")) },
-    Repo { name: "Mailflow", repo: "reachneoagent-commits/mailflow", check: CHECK, prepare: PREPARE, release: Some(Release::Workflow("release.yml")) },
-    Repo { name: "Buildflow", repo: "reachneoagent-commits/buildflow", check: CHECK, prepare: PREPARE, release: Some(Release::Workflow("release.yml")) },
+    Repo {
+        name: "Mailflow",
+        repo: "reachneoagent-commits/mailflow",
+        check: CHECK,
+        prepare: PREPARE,
+        release: Some(Release::Workflow("release.yml")),
+    },
+    Repo {
+        name: "Buildflow",
+        repo: "reachneoagent-commits/buildflow",
+        check: CHECK,
+        prepare: PREPARE,
+        release: Some(Release::Workflow("release.yml")),
+    },
     Repo {
         name: "Writeflow",
         repo: "reachneoagent-commits/writeflow",
@@ -120,10 +132,16 @@ pub enum Account {
     /// Asking GitHub for a code.
     Starting,
     /// Waiting for the person to enter `user_code` at [`DEVICE_PAGE`].
-    Waiting { user_code: String, expires_at: i64 },
+    Waiting {
+        user_code: String,
+        expires_at: i64,
+    },
     /// Checking the saved or new token.
     Verifying,
-    SignedIn { login: String, can_write: bool },
+    SignedIn {
+        login: String,
+        can_write: bool,
+    },
 }
 
 /// A workflow run, as shown next to an app.
@@ -204,7 +222,10 @@ pub enum Action {
     /// Run one repository's upstream prepare.
     Prepare(&'static str),
     /// Run one repository's release workflow, with the version where it asks for one.
-    Release { repo: &'static str, version: Option<String> },
+    Release {
+        repo: &'static str,
+        version: Option<String>,
+    },
 }
 
 /// The Maintainer service a desktop host offers. Quick to call: work happens on other threads.
@@ -308,9 +329,10 @@ pub fn parse_latest_run(text: &str) -> Option<Run> {
 /// The first open issue (not pull request) from `GET /repos/{repo}/issues`.
 pub fn parse_issue(text: &str) -> Option<Link> {
     let v: Value = serde_json::from_str(text).ok()?;
-    v.as_array()?.iter().filter(|i| i.get("pull_request").is_none()).find_map(|i| {
-        Some(Link { title: clean(&str_field(i, "title")?, 200), url: github_page(str_field(i, "html_url"))? })
-    })
+    v.as_array()?
+        .iter()
+        .filter(|i| i.get("pull_request").is_none())
+        .find_map(|i| Some(Link { title: clean(&str_field(i, "title")?, 200), url: github_page(str_field(i, "html_url"))? }))
 }
 
 /// The open pull request from an `upstream-sync/…` branch in `GET /repos/{repo}/pulls`.
@@ -362,7 +384,10 @@ mod tests {
         .unwrap();
         assert_eq!(code, DeviceCode { device_code: "abc".into(), user_code: "WDJB-MJHT".into(), interval: 5, expires_in: 900 });
         assert!(parse_device_code(r#"{"device_code":"abc","user_code":"<script>"}"#).is_err());
-        assert_eq!(parse_device_code(r#"{"error":"unauthorized_client","error_description":"Device flow is off"}"#).unwrap_err(), "Device flow is off");
+        assert_eq!(
+            parse_device_code(r#"{"error":"unauthorized_client","error_description":"Device flow is off"}"#).unwrap_err(),
+            "Device flow is off"
+        );
     }
 
     #[test]

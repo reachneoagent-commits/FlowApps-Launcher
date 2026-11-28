@@ -30,9 +30,13 @@ pub struct CraftApp {
     pub ink_dark: [u8; 3],
     /// GitHub `owner/repo`.
     pub repo: &'static str,
-    /// Older names its release assets may carry (PdfCraft shipped as PrintCraft until 0.2.1).
+    /// The repo's `owner/repo` before its owner was renamed, asked whenever `repo` has no release, so
+    /// the launcher works on either side of the rename (MailCraft: `UCS-Care-Group` became `UCSLabs`).
+    // lean: one former name; drop it once the old name stops redirecting (storytold/craft-launcher#1593).
+    pub former_repo: Option<&'static str>,
+    /// Older names its release assets may carry (`PdfCraft` shipped as `PrintCraft` until 0.2.1).
     pub former_ids: &'static [&'static str],
-    /// Older display names its installers registered (PdfCraft's MSI said PrintCraft until 0.2.1).
+    /// Older display names its installers registered (`PdfCraft`'s MSI said `PrintCraft` until 0.2.1).
     pub former_names: &'static [&'static str],
     /// The `.app` bundle stem on macOS when it differs from `name` (`ArtCraft` for `ArtCraft Studio`).
     pub mac_bundle_name: Option<&'static str>,
@@ -43,7 +47,7 @@ pub struct CraftApp {
     pub msi_publisher: Option<&'static str>,
     /// The bundle id when it isn't `ai.storyteller.<id>` (a community app brings its own).
     pub bundle: Option<&'static str>,
-    /// Older bundle ids its Flatpak shipped under (SolidCraft was `ai.storyteller.solidcraft`).
+    /// Older bundle ids its Flatpak shipped under (`SolidCraft` was `ai.storyteller.solidcraft`).
     pub former_bundles: &'static [&'static str],
     /// Its website, when it isn't a page on getartcraft.com (a community app has its own).
     pub site: Option<&'static str>,
@@ -53,7 +57,32 @@ pub struct CraftApp {
     pub mac_team: Option<&'static str>,
 }
 
+/// Whether an app's ordinary version selection must leave Nightly copies to their own channel.
+/// This is a product roster, independent of host adapter availability or signing configuration.
+const SEPARATE_NIGHTLY_CHANNELS: &[(&str, &str)] = &[
+    ("photocraft", "storytold/photocraft"),
+    ("anicraft", "storytold/anicraft"),
+    ("cadcraft", "storytold/cadcraft"),
+    ("deckcraft", "storytold/deckcraft"),
+    ("designcraft", "storytold/designcraft"),
+    ("effectcraft", "storytold/effectcraft"),
+    ("figcraft", "storytold/figcraft"),
+    ("filmcraft", "storytold/filmcraft"),
+    ("gridcraft", "storytold/gridcraft"),
+    ("lightcraft", "storytold/lightcraft"),
+    ("materialcraft", "storytold/materialcraft"),
+    ("soundcraft", "storytold/soundcraft"),
+    ("texturecraft", "storytold/texturecraft"),
+    ("vectorcraft", "storytold/vectorcraft"),
+    ("wordcraft", "storytold/wordcraft"),
+];
+
 impl CraftApp {
+    /// This app has a separate Nightly destination on every host, even where installation refuses.
+    pub fn has_separate_nightly_channel(&self) -> bool {
+        self.kind == AppKind::Official && SEPARATE_NIGHTLY_CHANNELS.iter().any(|(app, repository)| self.id == *app && self.repo == *repository)
+    }
+
     /// `ai.storyteller.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
     pub fn bundle_id(&self) -> String {
         self.bundle.map_or_else(|| format!("ai.storyteller.{}", self.id), str::to_string)
@@ -87,7 +116,7 @@ impl CraftApp {
 
     /// Bundle ids this app may be installed under, current first.
     pub fn bundle_ids(&self) -> impl Iterator<Item = String> + '_ {
-        std::iter::once(self.bundle_id()).chain(self.former_bundles.iter().map(|b| b.to_string()))
+        std::iter::once(self.bundle_id()).chain(self.former_bundles.iter().map(ToString::to_string))
     }
 
     /// Asset stems this app's releases may use, current first.
@@ -145,11 +174,12 @@ const fn app(
         ink_light,
         ink_dark,
         repo,
+        former_repo: None,
         former_ids: &[],
         former_names: &[],
         mac_bundle_name: None,
         kind: AppKind::Official,
-        publisher: "ArtCraft",
+        publisher: "FlowApps",
         msi_publisher: None,
         bundle: None,
         former_bundles: &[],
@@ -202,8 +232,8 @@ pub const LAUNCHER_REPO: &str = "reachneoagent-commits/FlowApps-Launcher";
 /// The launcher's own asset stem.
 pub const LAUNCHER_ID: &str = "flowapps-launcher";
 
-/// A Craft App's 128 px icon (PNG), as copied from its repo into `assets/app-icons`: the UI
-/// draws it, and the Linux install puts it in the desktop menu.
+/// A Craft App's 128 px icon (PNG), bundled from `assets/app-icons`:
+/// the UI draws it, and the Linux install puts it in the desktop menu.
 pub fn app_icon_png(id: &str) -> Option<&'static [u8]> {
     if let Some(icon) = crate::hosted_catalog::icon(id) {
         return Some(icon);
@@ -250,6 +280,33 @@ mod tests {
             assert_eq!(a.name.to_lowercase(), a.id);
             assert!(a.repo.starts_with(&format!("{GITHUB_OWNER}/")), "{} must live under {GITHUB_OWNER}", a.id);
             assert_eq!(a.website(), format!("https://github.com/{}", a.repo));
+        }
+    }
+
+    /// The separate Nightly roster is exactly the apps the checked-in registry
+    /// (`craft-nightly-registry/v1`, copied from craft-common-actions) gives Nightly targets to.
+    /// A registry change that adds or drops an app then fails this test in review instead of
+    /// silently changing which stable updater leaves Nightly copies alone.
+    #[test]
+    #[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
+    fn the_separate_nightly_roster_is_the_registrys_apps_with_targets() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../native/tests/fixtures/nightly-apps.json");
+        let registry: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap_or_else(|error| panic!("{path}: {error}"))).unwrap();
+        let apps = registry["apps"].as_object().unwrap_or_else(|| panic!("{path} has no apps table"));
+        let mut expected: Vec<(&str, &str)> = apps
+            .iter()
+            .filter(|(_, entry)| entry["targets"].as_array().is_some_and(|targets| !targets.is_empty()))
+            .map(|(id, entry)| (id.as_str(), entry["repository"].as_str().unwrap_or_else(|| panic!("{id} has no repository"))))
+            .collect();
+        expected.sort_unstable();
+        let mut roster: Vec<(&str, &str)> = SEPARATE_NIGHTLY_CHANNELS.to_vec();
+        roster.sort_unstable();
+        assert_eq!(roster, expected, "the Nightly roster and the registry's targets disagree");
+        for (id, repository) in roster {
+            let app = CraftApp::by_id(id).unwrap_or_else(|| panic!("{id} is not in the catalog"));
+            assert!(app.kind == AppKind::Official && app.repo == repository, "{id} is not the official {repository} app");
+            assert!(app.has_separate_nightly_channel(), "{id} is in the roster but not the channel lookup");
         }
     }
 

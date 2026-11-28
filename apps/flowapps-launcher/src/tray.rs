@@ -100,17 +100,18 @@ impl Tray {
                 wake();
             }
         }));
-        let labels = vec![
-            (show, "Show FlowApps"),
-            (check, "Check for Updates"),
-            (github, "FlowApps on GitHub"),
-            (quit, "Quit FlowApps"),
-        ];
+        let labels = vec![(show, "Show FlowApps"), (check, "Check for Updates"), (github, "FlowApps on GitHub"), (quit, "Quit FlowApps")];
         Ok(Self { icon, show: show_id, check: check_id, quit: quit_id, rx, tooltip: String::new(), language: String::new(), labels })
     }
 
     pub fn actions(&self) -> Vec<TrayAction> {
         self.rx.try_iter().collect()
+    }
+
+    /// Shows or hides the menu-bar icon to match the macOS window lifecycle.
+    #[cfg(target_os = "macos")]
+    pub fn set_visible(&self, visible: bool) -> Result<(), String> {
+        self.icon.set_visible(visible).map_err(|e| e.to_string())
     }
 
     pub fn set_updates(&mut self, count: usize) {

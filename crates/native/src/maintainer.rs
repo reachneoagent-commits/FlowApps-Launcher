@@ -8,9 +8,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use flowapps_launcher_core::maintainer::{
-    self as m, ACCESS_REPO, Account, Action, CLIENT_ID, REPOS, Release, RepoState, SCOPE, TokenPoll, View,
-};
+use flowapps_launcher_core::maintainer::{self as m, ACCESS_REPO, Account, Action, CLIENT_ID, REPOS, Release, RepoState, SCOPE, TokenPoll, View};
 
 const API: &str = "https://api.github.com";
 const USER_AGENT: &str = concat!("FlowAppsLauncher/", env!("CARGO_PKG_VERSION"));
@@ -504,7 +502,9 @@ fn load_repo(shared: &Shared, token: &str, repo: &m::Repo) -> RepoState {
     if repo.prepare.is_some() {
         state.sync_pr = get(format!("/repos/{r}/pulls?state=open&per_page=50")).and_then(|b| m::parse_sync_pr(&b));
     }
-    let latest = |file: Option<&str>| file.and_then(|f| get(format!("/repos/{r}/actions/workflows/{f}/runs?per_page=1"))).and_then(|b| m::parse_latest_run(&b));
+    let latest = |file: Option<&str>| {
+        file.and_then(|f| get(format!("/repos/{r}/actions/workflows/{f}/runs?per_page=1"))).and_then(|b| m::parse_latest_run(&b))
+    };
     state.check_run = latest(repo.check);
     state.prepare_run = latest(repo.prepare);
     state.release_run = latest(match repo.release {

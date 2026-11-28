@@ -46,10 +46,12 @@ const fn feature(title: &'static str, text: &'static str) -> Feature {
 
 /// Where the pictures live: one 1200 px wide, 8:5 JPEG per [`Shot`], at `screenshots/<app>/<key>.jpg`.
 ///
+/// `SCREENSHOTS_FALLBACK_BASE` is tried when the primary host is unavailable.
 /// Pinned to a tag (`SCREENSHOTS_REV`) so that what a launcher fetches never changes under it, and
-/// so that a saved copy never goes stale. To change a picture, publish a new tag and bump the
-/// revision: older launchers keep working from the tag they know.
+/// so that a saved copy never goes stale.
 pub const SCREENSHOTS_BASE: &str = "https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher";
+/// Fallback host for screenshots when the primary host is unavailable.
+pub const SCREENSHOTS_FALLBACK_BASE: &str = "https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher";
 
 /// The tag of the pictures repository the launcher reads. Also part of the saved copies' path.
 pub const SCREENSHOTS_REV: &str = "screenshots-v2";
@@ -75,7 +77,7 @@ pub fn looks_like_jpeg(bytes: &[u8]) -> bool {
 /// Reads the pixel dimensions `(width, height)` declared in a JPEG's frame header, without
 /// decoding any pixels. `None` when the bytes aren't a JPEG we can read a frame size from.
 ///
-/// It walks the marker segments to the Start-Of-Frame (SOFn) marker, whose payload begins with
+/// It walks the marker segments to the Start-Of-Frame (`SOFn`) marker, whose payload begins with
 /// `precision (1) · height (2, big-endian) · width (2)`.
 pub fn jpeg_dimensions(bytes: &[u8]) -> Option<(u16, u16)> {
     if !looks_like_jpeg(bytes) {
@@ -142,6 +144,14 @@ impl AppDetails {
     /// The only way to turn a request into an address: callers never build one from their own text.
     pub fn screenshot_url(&self, key: &str) -> Option<String> {
         self.shots.iter().find(|s| s.key == key).map(|s| format!("{SCREENSHOTS_BASE}/{SCREENSHOTS_REV}/screenshots/{}/{}.jpg", self.id, s.key))
+    }
+
+    /// Fallback URL for picture `key` when the primary host is unavailable.
+    pub fn screenshot_fallback_url(&self, key: &str) -> Option<String> {
+        self.shots
+            .iter()
+            .find(|s| s.key == key)
+            .map(|s| format!("{SCREENSHOTS_FALLBACK_BASE}/{SCREENSHOTS_REV}/screenshots/{}/{}.jpg", self.id, s.key))
     }
 
     pub fn by_id(id: &str) -> Option<&'static AppDetails> {

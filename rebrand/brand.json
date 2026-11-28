@@ -43,12 +43,83 @@
         "README.md",
         "docs/UPSTREAM.md"
       ]
+    },
+    {
+      "find": "artcraft-launcher-mcp",
+      "replace": "flowapps-launcher-mcp",
+      "files": [
+        "*.toml",
+        "*.sh",
+        "*.ps1",
+        "*.yml"
+      ],
+      "exclude": [
+        "rebrand/*",
+        "*.lock",
+        "README.md",
+        "docs/UPSTREAM.md"
+      ]
+    },
+    {
+      "find": "artcraft-launcher-core",
+      "replace": "flowapps-launcher-core",
+      "files": [
+        "*.ps1"
+      ],
+      "exclude": [
+        "rebrand/*",
+        "*.lock",
+        "README.md",
+        "docs/UPSTREAM.md"
+      ]
+    },
+    {
+      "find": "Hide ArtCraft Launcher from the Dock while in the background",
+      "replace": "Hide FlowApps from the Dock while in the background",
+      "files": [
+        "*.tsv",
+        "crates/ui-egui/src/*.rs",
+        "crates/ui-egui/tests/*.rs"
+      ],
+      "exclude": [
+        "rebrand/*",
+        "*.lock",
+        "README.md",
+        "docs/UPSTREAM.md"
+      ]
+    },
+    {
+      "find": "(from the Dock while in the background\\t[^\\n]*?)ArtCraft Launcher",
+      "replace": "\\1FlowApps",
+      "regex": true,
+      "files": [
+        "*.tsv"
+      ],
+      "exclude": [
+        "rebrand/*",
+        "*.lock",
+        "README.md",
+        "docs/UPSTREAM.md"
+      ]
+    },
+    {
+      "find": "Origin::ArtCraftApi",
+      "replace": "Origin::ReleaseFeed",
+      "files": [
+        "crates/*.rs"
+      ],
+      "exclude": [
+        "rebrand/*",
+        "*.lock",
+        "README.md",
+        "docs/UPSTREAM.md"
+      ]
     }
   ],
   "edits": [
     {
       "file": "Cargo.toml",
-      "find": "craft-update = { version = \"=0.1.0\", git = \"https://github.com/storytold/craft-libs\", rev = \"6e03f65bf45181db77ba6229716e6624db9eb25b\" }",
+      "find": "craft-update = { version = \"=0.1.0\", git = \"https://github.com/storytold/craft-libs\", rev = \"de994d8ddfbd4cb78a1b05d690bd86e41c680ca4\" }",
       "replace": "craft-update = { path = \"crates/update\" }"
     },
     {
@@ -483,7 +554,7 @@
     },
     {
       "file": "crates/core/src/details.rs",
-      "find": "pub const SCREENSHOTS_BASE: &str = \"https://raw.githubusercontent.com/storytold/craft-launcher-assets\";",
+      "find": "pub const SCREENSHOTS_BASE: &str = \"https://getartcraft.com/launcher-screenshots\";",
       "replace": "pub const SCREENSHOTS_BASE: &str = \"https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher\";"
     },
     {
@@ -593,8 +664,8 @@
     },
     {
       "file": "crates/native/src/backend.rs",
-      "find": "/// The newer ArtCraft Launcher release, once a check has found one.",
-      "replace": "/// The newer FlowApps release, once a check has found one."
+      "find": "/// The newer ArtCraft Launcher release, once a check has found one, with the repo that check",
+      "replace": "/// The newer FlowApps release, once a check has found one, with the repo that check"
     },
     {
       "file": "crates/native/src/backend.rs",
@@ -1203,8 +1274,8 @@
     },
     {
       "file": "crates/ui-egui/src/views.rs",
-      "find": "egui::Image::new(crate::icons::artcraft_logo(t.dark)).alt_text(tl!(\"ArtCraft\")).paint_at(ui, Rect::from_center_size(cell.center(), logo));",
-      "replace": "egui::Image::new(crate::icons::flowapps_logo(t.dark)).alt_text(tl!(\"FlowApps\")).paint_at(ui, Rect::from_center_size(cell.center(), logo));"
+      "find": "crate::icons::artcraft_logo(t.dark))",
+      "replace": "crate::icons::flowapps_logo(t.dark))"
     },
     {
       "file": "crates/ui-egui/src/views.rs",
@@ -2600,6 +2671,66 @@
       "file": "xtask/src/main.rs",
       "find": "const WASM_PACKAGES: &[&str] = &[\"artcraft-launcher-core\", \"artcraft-launcher-web\"];",
       "replace": "const WASM_PACKAGES: &[&str] = &[\"flowapps-launcher-core\", \"flowapps-launcher-web\"];"
+    },
+    {
+      "file": "crates/core/src/details.rs",
+      "find": "pub const SCREENSHOTS_FALLBACK_BASE: &str = \"https://raw.githubusercontent.com/storytold/craft-launcher-assets\";",
+      "replace": "pub const SCREENSHOTS_FALLBACK_BASE: &str = \"https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher\";"
+    },
+    {
+      "file": "crates/ui-egui/src/views.rs",
+      "find": ".alt_text(tl!(\"ArtCraft\"))",
+      "replace": ".alt_text(tl!(\"FlowApps\"))"
+    },
+    {
+      "file": "crates/ui-egui/src/framework.rs",
+      "find": "name: \"ArtCraft Launcher\", version",
+      "replace": "name: \"FlowApps\", version"
+    },
+    {
+      "file": "crates/ui-egui/src/framework.rs",
+      "find": "name: \"ArtCraft Launcher\".into()",
+      "replace": "name: \"FlowApps\".into()"
+    },
+    {
+      "file": "crates/core/src/mcp_config.rs",
+      "find": "pub const SERVER_KEY: &str = \"ArtCraft\";",
+      "replace": "pub const SERVER_KEY: &str = \"FlowApps\";"
+    },
+    {
+      "file": "crates/core/src/mcp_config.rs",
+      "find": "t.starts_with(\"[mcp_servers.ArtCraft]\\n\")",
+      "replace": "t.starts_with(\"[mcp_servers.FlowApps]\\n\")"
+    },
+    {
+      "file": "apps/craft-ai-mcp/Cargo.toml",
+      "find": "built and shipped with the ArtCraft Launcher (Settings › AI agents)",
+      "replace": "built and shipped with FlowApps (Settings › AI agents, off unless the AI-MCP flag is set)"
+    },
+    {
+      "file": "packaging/windows/package.ps1",
+      "find": "Build the launcher first (ARTCRAFT_CATALOG_DIR supports offline builds), or pass",
+      "replace": "Build the launcher first (FlowApps builds its catalog from crates/core/catalog.toml), or pass"
+    },
+    {
+      "file": "crates/ui-egui/src/theme.rs",
+      "find": "ArtCraft news:",
+      "replace": "FlowApps news:"
+    },
+    {
+      "file": "crates/ui-egui/src/views.rs",
+      "find": "tip: tl!(\"Craft App Suite\")",
+      "replace": "tip: tl!(\"FlowApps Suite\")"
+    },
+    {
+      "file": "crates/core/src/catalog.rs",
+      "find": "        kind: AppKind::Official,\n        publisher: \"ArtCraft\",",
+      "replace": "        kind: AppKind::Official,\n        publisher: \"FlowApps\","
+    },
+    {
+      "file": "apps/flowapps-launcher/src/main.rs",
+      "find": "\"ArtCraft Launcher: another launcher",
+      "replace": "\"FlowApps Launcher: another launcher"
     }
   ],
   "prepend": [

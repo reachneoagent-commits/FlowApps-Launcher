@@ -29,7 +29,10 @@ pub(crate) fn settings_maintainer(ui: &mut Ui, host: &mut dyn Host) {
     let mut actions = Vec::new();
     sheet::panel(ui, "Maintainer", |ui| draw(ui, &view, &mut actions));
     let busy = matches!(view.account, Account::Starting | Account::Waiting { .. } | Account::Verifying)
-        || view.repos.iter().any(|r| r.loading || [&r.check_run, &r.prepare_run, &r.release_run].into_iter().flatten().any(|run| run.state() == RunState::Running));
+        || view
+            .repos
+            .iter()
+            .any(|r| r.loading || [&r.check_run, &r.prepare_run, &r.release_run].into_iter().flatten().any(|run| run.state() == RunState::Running));
     if busy {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }

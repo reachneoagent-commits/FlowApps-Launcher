@@ -68,8 +68,9 @@ modules:
         CARGO_HOME: /run/build/flowapps-launcher/cargo
         CARGO_NET_OFFLINE: 'true'
     build-commands:
-      - cargo --offline build --release --locked -p flowapps-launcher
+      - cargo --offline build --release --locked -p flowapps-launcher -p flowapps-launcher-mcp
       - install -Dm755 target/release/flowapps-launcher /app/bin/flowapps-launcher
+      - install -Dm755 target/release/craft-ai-mcp /app/bin/craft-ai-mcp
       - install -Dm644 NOTICE /app/share/doc/flowapps-launcher/NOTICE
       - install -Dm644 packaging/linux/ai.reachneo.flowapps.desktop /app/share/applications/ai.reachneo.flowapps.desktop
       - mkdir -p /app/share/icons && cp -R assets/app-icon/hicolor /app/share/icons/
