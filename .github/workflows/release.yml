@@ -96,7 +96,7 @@ jobs:
             echo
             echo "## What's new"
             if [ -n "$PREV" ]; then
-              git log --no-merges --pretty='- %s' "$PREV..HEAD" | grep -v -i '^- \(release:\|bump\)' | head -30
+              git log --no-merges --pretty='- %s' "$PREV..HEAD" | grep -v -i '^- \(release:\|bump\)' | head -30 || true
             else
               echo "- First release"
             fi
