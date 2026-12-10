@@ -6,5 +6,5 @@
   "date": "2026-11-11",
   "conflicts": "stop",
   "runner": "macos-latest",
-  "verify": "cargo test --workspace"
+  "verify": "cargo test --workspace --no-fail-fast"
 }
