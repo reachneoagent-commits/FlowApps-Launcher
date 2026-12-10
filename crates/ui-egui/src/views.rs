@@ -1266,6 +1266,11 @@ impl LauncherUi {
             egui::UiBuilder::new().id_salt(("card-meta", id)).max_rect(meta_rect).layout(egui::Layout::left_to_right(egui::Align::Center)),
         );
         meta.spacing_mut().interact_size.y = 0.0;
+        if entry.running && self.caps.manage_apps && id != flowapps_launcher_core::catalog::LAUNCHER_ID && status.is_installed() {
+            // A running app says so in its own colour; it replaces Open with Stop below.
+            let ink = if t.dark { Color32::from_rgb(10, 10, 10) } else { Color32::WHITE };
+            widgets::tag(&mut meta, tl!("Running"), t.app_ink(app), ink);
+        }
         meta.add(egui::Label::new(byline).selectable(false).truncate());
         if entry.installed.is_some() {
             meta.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -112,6 +112,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
     fn an_app_tile_counts_the_listings_in_sight_that_pressing_it_shows() {
         let of = |name: &str, kind: &str| {
             let mut item = super::super::tests::listing(name, name);

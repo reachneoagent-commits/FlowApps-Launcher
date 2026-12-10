@@ -130,7 +130,7 @@ fn portuguese_ui_translates_labels_dates_and_messages() {
 fn the_table_shows_the_longest_dates_whole() {
     let mut h = harness(ViewMode::Table);
     h.run_steps(4);
-    h.get_by_label("Detalhes de PhotoCraft").click();
+    h.get_by_label("Detalhes de Gramflow").click();
     h.run_steps(8);
     let text = "29 de ago. de 2026";
     let font = egui::TextStyle::Body.resolve(&h.ctx.global_style());

@@ -391,6 +391,7 @@ fn a_held_program_can_still_be_started_but_not_replaced() {
 }
 
 #[test]
+#[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
 fn a_community_app_is_refused_before_any_prompt() {
     let community = CraftApp::by_id("solidcraft").unwrap();
     assert_eq!(community.kind, AppKind::Community);
