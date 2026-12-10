@@ -644,11 +644,6 @@
     },
     {
       "file": "crates/native/src/backend.rs",
-      "find": "let result = Err(\"ArtCraft Launcher is restarting to finish its update. Try again once it's back.\".into());",
-      "replace": "let result = Err(\"FlowApps is restarting to finish its update. Try again once it's back.\".into());"
-    },
-    {
-      "file": "crates/native/src/backend.rs",
       "find": "result: Err(\"this copy of ArtCraft Launcher can't update itself; download the new version instead\".into()),",
       "replace": "result: Err(\"this copy of FlowApps can't update itself; download the new version instead\".into()),"
     },
@@ -1249,23 +1244,28 @@
     },
     {
       "file": "crates/ui-egui/src/settings_dialog.rs",
-      "find": "ui.label(RichText::new(tl!(\"Questions, ideas and news from the ArtCraft team\")).color(t.muted));",
-      "replace": "ui.label(RichText::new(tl!(\"Questions, ideas and news from the FlowApps team\")).color(t.muted));"
+      "find": "context_card(ui, tl!(\"ArtCraft Launcher\"), 0.0, |ui| {",
+      "replace": "context_card(ui, tl!(\"FlowApps\"), 0.0, |ui| {"
     },
     {
-      "file": "crates/ui-egui/src/settings_dialog.rs",
-      "find": "let quit_width = widgets::button_width(ui, tl!(\"Quit ArtCraft Launcher\"), 0.0);",
-      "replace": "let quit_width = widgets::button_width(ui, tl!(\"Quit FlowApps\"), 0.0);"
+      "file": "crates/ui-egui/src/settings_advanced.rs",
+      "find": "\"ArtCraft Launcher {version}\\nPlatform:",
+      "replace": "\"FlowApps {version}\\nPlatform:"
     },
     {
-      "file": "crates/ui-egui/src/settings_dialog.rs",
-      "find": "&& ui.checkbox(&mut on, tl!(\"Start ArtCraft Launcher when I log in\")).changed()",
-      "replace": "&& ui.checkbox(&mut on, tl!(\"Start FlowApps when I log in\")).changed()"
+      "file": "crates/ui-egui/src/settings_general.rs",
+      "find": "tl!(\"Opens ArtCraft Launcher when you sign in.\")",
+      "replace": "tl!(\"Opens FlowApps when you sign in.\")"
     },
     {
-      "file": "crates/ui-egui/src/settings_dialog.rs",
-      "find": "&format!(\"ArtCraft Launcher {}\", env!(\"CARGO_PKG_VERSION\")),",
-      "replace": "&format!(\"FlowApps {}\", env!(\"CARGO_PKG_VERSION\")),"
+      "file": "crates/ui-egui/src/settings_updates.rs",
+      "find": "let name = format!(\"ArtCraft Launcher {}\", env!(\"CARGO_PKG_VERSION\"));",
+      "replace": "let name = format!(\"FlowApps {}\", env!(\"CARGO_PKG_VERSION\"));"
+    },
+    {
+      "file": "crates/ui-egui/src/views.rs",
+      "find": "(Some(AppKind::Official), tl!(\"ArtCraft\"))",
+      "replace": "(Some(AppKind::Official), tl!(\"FlowApps\"))"
     },
     {
       "file": "crates/ui-egui/src/versions.rs",
@@ -1304,28 +1304,8 @@
     },
     {
       "file": "crates/ui-egui/src/views.rs",
-      "find": "let logo = vec2(14.0 * crate::icons::ARTCRAFT_LOGO_ASPECT, 14.0);",
-      "replace": "let logo = vec2(14.0 * crate::icons::FLOWAPPS_LOGO_ASPECT, 14.0);"
-    },
-    {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": "// The ArtCraft wordmark exactly as supplied, in its own cell.",
-      "replace": "// The FlowApps wordmark exactly as supplied, in its own cell."
-    },
-    {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": "tip: fmt(tl!(\"ArtCraft on {name}\"), &[(\"name\", name)]),",
-      "replace": "tip: fmt(tl!(\"FlowApps on {name}\"), &[(\"name\", name)]),"
-    },
-    {
-      "file": "crates/ui-egui/src/views.rs",
       "find": "name: \"ArtCraft Launcher v0.4.1\".into(),",
       "replace": "name: \"FlowApps v0.4.1\".into(),"
-    },
-    {
-      "file": "crates/ui-egui/src/widgets.rs",
-      "find": ".map(|(name, url)| IconLink { name, label: (*name).to_string(), tip: crate::i18n::fmt(tl!(\"ArtCraft on {name}\"), &[(\"name\", name)]), url })",
-      "replace": ".map(|(name, url)| IconLink { name, label: (*name).to_string(), tip: crate::i18n::fmt(tl!(\"FlowApps on {name}\"), &[(\"name\", name)]), url })"
     },
     {
       "file": "crates/ui-egui/tests/chinese.rs",
@@ -1343,11 +1323,6 @@
       "replace": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ReleaseFeed });"
     },
     {
-      "file": "crates/ui-egui/tests/french.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
-    },
-    {
       "file": "crates/ui-egui/tests/georgian.rs",
       "find": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ArtCraftApi });",
       "replace": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ReleaseFeed });"
@@ -1361,16 +1336,6 @@
       "file": "crates/ui-egui/tests/german.rs",
       "find": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ArtCraftApi });",
       "replace": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ReleaseFeed });"
-    },
-    {
-      "file": "crates/ui-egui/tests/german.rs",
-      "find": "assert!(!rect.intersects(text.rect()), \"{width}: Craft App Suite overlaps {label} {rect:?}\");",
-      "replace": "assert!(!rect.intersects(text.rect()), \"{width}: FlowApps suite overlaps {label} {rect:?}\");"
-    },
-    {
-      "file": "crates/ui-egui/tests/german.rs",
-      "find": "if let Some(text) = web.query_by_label(\"Craft App Suite\") {",
-      "replace": "if let Some(text) = web.query_by_label(\"FlowApps suite\") {"
     },
     {
       "file": "crates/ui-egui/tests/german.rs",
@@ -1388,11 +1353,6 @@
       "replace": "let quit = h.get_by_label(\"Kilépés az FlowAppsből\").rect();"
     },
     {
-      "file": "crates/ui-egui/tests/hungarian.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
-    },
-    {
       "file": "crates/ui-egui/tests/japanese.rs",
       "find": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ArtCraftApi });",
       "replace": "ev.push(Event::Latest { app: \"soundcraft\".into(), latest: LatestRelease::None, from: Origin::ReleaseFeed });"
@@ -1408,19 +1368,9 @@
       "replace": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ReleaseFeed });"
     },
     {
-      "file": "crates/ui-egui/tests/polish.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
-    },
-    {
       "file": "crates/ui-egui/tests/portuguese.rs",
       "find": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ArtCraftApi });",
       "replace": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ReleaseFeed });"
-    },
-    {
-      "file": "crates/ui-egui/tests/portuguese.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
     },
     {
       "file": "crates/ui-egui/tests/russian.rs",
@@ -1428,19 +1378,9 @@
       "replace": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ReleaseFeed });"
     },
     {
-      "file": "crates/ui-egui/tests/russian.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
-    },
-    {
       "file": "crates/ui-egui/tests/spanish.rs",
       "find": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ArtCraftApi });",
       "replace": "ev.push(Event::Latest { app: app.id.into(), latest, from: Origin::ReleaseFeed });"
-    },
-    {
-      "file": "crates/ui-egui/tests/spanish.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
     },
     {
       "file": "crates/ui-egui/tests/traditional_chinese.rs",
@@ -1489,11 +1429,6 @@
     },
     {
       "file": "crates/ui-egui/tests/ui.rs",
-      "find": "assert!(!rect.intersects(text.rect()), \"{bar:?} {width}: Craft App Suite overlaps {label} {rect:?}\");",
-      "replace": "assert!(!rect.intersects(text.rect()), \"{bar:?} {width}: FlowApps suite overlaps {label} {rect:?}\");"
-    },
-    {
-      "file": "crates/ui-egui/tests/ui.rs",
       "find": "h.get_by_role_and_label(egui::accesskit::Role::Label, \"ArtCraft Launcher 0.2.0 is available.\");",
       "replace": "h.get_by_role_and_label(egui::accesskit::Role::Label, \"FlowApps 0.2.0 is available.\");"
     },
@@ -1539,11 +1474,6 @@
     },
     {
       "file": "crates/ui-egui/tests/ui.rs",
-      "find": "if let Some(text) = h.query_by_label(\"Craft App Suite\") {",
-      "replace": "if let Some(text) = h.query_by_label(\"FlowApps suite\") {"
-    },
-    {
-      "file": "crates/ui-egui/tests/ui.rs",
       "find": "let mut r = release(\"artcraft-launcher\", \"0.9.0\", NOW);",
       "replace": "let mut r = release(\"flowapps-launcher\", \"0.9.0\", NOW);"
     },
@@ -1551,11 +1481,6 @@
       "file": "crates/ui-egui/tests/ui.rs",
       "find": "ev.push(finished(\"artcraft-launcher\", CANCELLED));",
       "replace": "ev.push(finished(\"flowapps-launcher\", CANCELLED));"
-    },
-    {
-      "file": "crates/ui-egui/tests/ui.rs",
-      "find": "h.get_by_label(\"Craft App Suite\");",
-      "replace": "h.get_by_label(\"FlowApps suite\");"
     },
     {
       "file": "crates/ui-egui/tests/ui.rs",
@@ -2571,11 +2496,6 @@
       "file": "packaging/windows/package.ps1",
       "find": "# portable.txt beside artcraft-launcher.exe switches on portable mode: settings and the download",
       "replace": "# portable.txt beside flowapps-launcher.exe switches on portable mode: settings and the download"
-    },
-    {
-      "file": "packaging/windows/package.ps1",
-      "find": "artcraft-launcher-<version>-windows-<arch>-portable.zip   artcraft-launcher.exe + portable.txt",
-      "replace": "flowapps-launcher-<version>-windows-<arch>-portable.zip   flowapps-launcher.exe + portable.txt"
     },
     {
       "file": "packaging/windows/package.ps1",
