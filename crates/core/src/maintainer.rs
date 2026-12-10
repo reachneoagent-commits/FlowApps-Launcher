@@ -215,6 +215,8 @@ pub enum Action {
     SignOut,
     /// Reload every repository's status.
     Refresh,
+    /// Reload one repository's status.
+    Reload(&'static str),
     /// Run one repository's upstream check.
     Check(&'static str),
     /// Run every repository's upstream check.
@@ -233,6 +235,72 @@ pub trait Maintainer {
     /// Starts loading the saved sign-in the first time it's asked.
     fn view(&mut self) -> View;
     fn act(&mut self, action: Action);
+}
+
+/// What a repository is doing, or what to do with it next. Each one shows a single button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    Checking,
+    Updating,
+    Publishing,
+    /// Upstream has changes to bring in; `failed` when the last try didn't finish.
+    Update {
+        failed: bool,
+    },
+    /// The last publish failed.
+    Release,
+    /// Nothing to do but look again.
+    Check(Standing),
+}
+
+/// How a repository stands when there is nothing to bring in or publish.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    UpToDate,
+    /// Updated since the last check, whose notice is therefore out of date.
+    Updated,
+    CheckFailed,
+    /// Upstream moved, but this app has no automatic update.
+    ByHand,
+}
+
+/// The step a repository is at. Dates are GitHub's RFC 3339, which sort as text.
+pub fn next_step(repo: &Repo, state: &RepoState) -> Step {
+    let is = |run: &Option<Run>, wanted: RunState| run.as_ref().is_some_and(|r| r.state() == wanted);
+    let when = |run: &Option<Run>| run.as_ref().map(|r| r.created_at.clone()).unwrap_or_default();
+    if is(&state.release_run, RunState::Running) {
+        return Step::Publishing;
+    }
+    if is(&state.prepare_run, RunState::Running) {
+        return Step::Updating;
+    }
+    if is(&state.check_run, RunState::Running) {
+        return Step::Checking;
+    }
+    if is(&state.release_run, RunState::Failed) && when(&state.release_run) >= when(&state.prepare_run) {
+        return Step::Release;
+    }
+    let updated = is(&state.prepare_run, RunState::Succeeded) && when(&state.prepare_run) > when(&state.check_run);
+    if state.issue.is_some() && !updated {
+        return if repo.prepare.is_some() {
+            Step::Update { failed: is(&state.prepare_run, RunState::Failed) }
+        } else {
+            Step::Check(Standing::ByHand)
+        };
+    }
+    Step::Check(if is(&state.check_run, RunState::Failed) {
+        Standing::CheckFailed
+    } else if updated {
+        Standing::Updated
+    } else {
+        Standing::UpToDate
+    })
+}
+
+/// The number of new commits an upstream-update issue's title reports.
+pub fn new_commits(title: &str) -> Option<u32> {
+    let before = title.split(" new commit").next().filter(|b| b.len() < title.len())?;
+    before.rsplit(' ').next()?.parse().ok()
 }
 
 // ---- GitHub's answers. All of it is untrusted. ----
@@ -365,6 +433,43 @@ pub fn valid_version(v: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_step_at_a_time_from_check_to_update_to_check() {
+        let repo = &REPOS[2];
+        let run = |conclusion: Option<&str>, at: &str| {
+            Some(Run {
+                status: if conclusion.is_some() { "completed" } else { "in_progress" }.into(),
+                conclusion: conclusion.map(Into::into),
+                url: "https://github.com/o/r".into(),
+                created_at: at.into(),
+            })
+        };
+        let mut state = RepoState { loaded: true, check_run: run(Some("success"), "1"), ..RepoState::default() };
+        assert_eq!(next_step(repo, &state), Step::Check(Standing::UpToDate));
+        state.issue = Some(Link { title: "Upstream update available: 2194 new commit(s), up to d63".into(), url: String::new() });
+        assert_eq!(next_step(repo, &state), Step::Update { failed: false });
+        state.prepare_run = run(None, "2");
+        assert_eq!(next_step(repo, &state), Step::Updating);
+        state.release_run = run(None, "3");
+        assert_eq!(next_step(repo, &state), Step::Publishing);
+        state.prepare_run = run(Some("success"), "2");
+        state.release_run = run(Some("success"), "3");
+        assert_eq!(next_step(repo, &state), Step::Check(Standing::Updated), "the old notice no longer counts");
+        state.release_run = run(Some("failure"), "3");
+        assert_eq!(next_step(repo, &state), Step::Release);
+        state.release_run = None;
+        state.prepare_run = run(Some("failure"), "4");
+        assert_eq!(next_step(repo, &state), Step::Update { failed: true });
+        state.issue = None;
+        assert_eq!(next_step(repo, &state), Step::Check(Standing::UpToDate), "an old failure with nothing pending is not shown");
+    }
+
+    #[test]
+    fn the_commit_count_comes_from_the_issue_title() {
+        assert_eq!(new_commits("Upstream update available: 2194 new commit(s), up to d63"), Some(2194));
+        assert_eq!(new_commits("LiveKit update available"), None);
+    }
 
     #[test]
     fn every_repo_is_in_the_org_and_listed_once() {

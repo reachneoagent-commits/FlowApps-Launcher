@@ -205,6 +205,12 @@ impl m::Maintainer for NativeMaintainer {
                 };
                 refresh_all(&shared, session);
             }
+            Action::Reload(repo) => {
+                if let Some(index) = REPOS.iter().position(|r| r.repo == repo) {
+                    let session = self.shared.lock().session;
+                    refresh_one(&self.shared, session, index, Duration::ZERO);
+                }
+            }
             Action::Check(repo) => dispatch_named(&shared, repo, Workflow::Check, None),
             Action::CheckAll => {
                 for r in REPOS.iter().filter(|r| r.check.is_some()) {
@@ -509,7 +515,9 @@ fn load_repo(shared: &Shared, token: &str, repo: &m::Repo) -> RepoState {
     state.prepare_run = latest(repo.prepare);
     state.release_run = latest(match repo.release {
         Some(Release::Workflow(file) | Release::WorkflowWithVersion { file, .. }) => Some(file),
-        Some(Release::Tag) | None => None,
+        // A pushed tag starts release.yml; its runs show the publish.
+        Some(Release::Tag) => Some("release.yml"),
+        None => None,
     });
     state
 }

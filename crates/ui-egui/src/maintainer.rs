@@ -1,17 +1,22 @@
-//! Settings → Maintainer: sign in to GitHub, then see and run each FlowApps repository's upstream
-//! and release workflows. Nothing runs or merges by itself: every workflow starts from a button,
-//! and a release asks first.
+//! Settings → Maintainer: sign in to GitHub, then keep each FlowApps app in step with the project
+//! it came from. Every app shows one button for its next step and one line saying where it stands.
+//! Update merges, tests and publishes; Release shows only when a publish failed, and asks first.
 //!
 //! Only the FlowApps maintainers ever see more than the sign-in button, so this panel is English
 //! only: its strings are plain literals, not `tl!` (the catalogs don't carry them).
 
 use egui::{RichText, Ui};
-use flowapps_launcher_core::maintainer::{Account, Action, DEVICE_PAGE, REPOS, Release, Repo, RepoState, Run, RunState, View};
+use flowapps_launcher_core::maintainer::{
+    Account, Action, DEVICE_PAGE, REPOS, Release, Repo, RepoState, Run, RunState, Standing, Step, View, new_commits, next_step,
+};
 
 use crate::app::Host;
 use crate::sheet;
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind};
+
+/// How often an app with a running job is asked about again.
+const POLL_S: f64 = 30.0;
 
 /// The release waiting for confirmation: the repository and the version typed so far.
 #[derive(Clone, Default)]
@@ -36,6 +41,19 @@ pub(crate) fn settings_maintainer(ui: &mut Ui, host: &mut dyn Host) {
     if busy {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
     }
+    // Ask again while jobs run, so each button moves on to its next step by itself.
+    let poll_id = egui::Id::unique("maintainer-last-poll");
+    let now = ui.input(|i| i.time);
+    let last: f64 = ui.data(|d| d.get_temp(poll_id)).unwrap_or(now);
+    let due = now - last >= POLL_S;
+    if due {
+        for (repo, state) in REPOS.iter().zip(&view.repos) {
+            if !state.loading && matches!(next_step(repo, state), Step::Checking | Step::Updating | Step::Publishing) {
+                actions.push(Action::Reload(repo.repo));
+            }
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(poll_id, if due { now } else { last }));
     for action in actions {
         maintainer.act(action);
     }
@@ -110,6 +128,8 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
                 }
             });
             ui.add_space(4.0);
+            ui.label(RichText::new("Update brings in the original project's changes, tests them and publishes. It also runs weekly.").color(t.muted));
+            ui.add_space(4.0);
             for (repo, state) in REPOS.iter().zip(&view.repos) {
                 ui.separator();
                 repo_row(ui, repo, state, actions);
@@ -118,19 +138,30 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
     }
 }
 
-fn run_line(ui: &mut Ui, label: &str, run: &Run) {
-    let t = Tokens::get(ui.ctx());
-    let (word, color) = match run.state() {
-        RunState::Running => ("running", t.warn),
-        RunState::Succeeded => ("passed", t.good),
-        RunState::Failed => (run.conclusion.as_deref().unwrap_or("failed"), t.bad),
+/// The line beside a repository's button: where it stands, and a page with the details.
+fn status<'a>(t: &Tokens, step: Step, state: &'a RepoState) -> (String, egui::Color32, Option<&'a str>) {
+    let run = |run: &'a Option<Run>| run.as_ref().map(|r| r.url.as_str());
+    let issue = state.issue.as_ref().map(|i| i.url.as_str());
+    let changes = || match state.issue.as_ref().and_then(|i| new_commits(&i.title)) {
+        Some(1) => "1 new change".to_string(),
+        Some(n) => format!("{n} new changes"),
+        None => "New changes".to_string(),
     };
-    let date = run.created_at.get(..10).unwrap_or(&run.created_at);
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(format!("{label}: {word}")).color(color));
-        ui.label(RichText::new(date).color(t.muted));
-        widgets::hud_link(ui, "Open", &run.url);
-    });
+    let checked = state.check_run.as_ref().and_then(|r| r.created_at.get(..10)).map(|d| format!(" · checked {d}")).unwrap_or_default();
+    match step {
+        Step::Checking => ("Looking for new changes…".into(), t.warn, run(&state.check_run)),
+        Step::Updating => ("Merging and testing. This can take an hour or more.".into(), t.warn, run(&state.prepare_run)),
+        Step::Publishing => ("Building the new release…".into(), t.warn, run(&state.release_run)),
+        Step::Update { failed: false } => (format!("{} to bring in", changes()), t.warn, issue),
+        Step::Update { failed: true } => {
+            (format!("{} to bring in. The last try didn't finish, so nothing changed.", changes()), t.bad, run(&state.prepare_run))
+        }
+        Step::Release => ("The last publish failed.".into(), t.bad, run(&state.release_run)),
+        Step::Check(Standing::UpToDate) => (format!("Up to date{checked}"), t.muted, None),
+        Step::Check(Standing::Updated) => ("Updated".into(), t.good, run(&state.prepare_run)),
+        Step::Check(Standing::CheckFailed) => ("The last check didn't finish.".into(), t.bad, run(&state.check_run)),
+        Step::Check(Standing::ByHand) => ("Newer parts are available; these are updated by hand.".into(), t.warn, issue),
+    }
 }
 
 fn repo_row(ui: &mut Ui, repo: &'static Repo, state: &RepoState, actions: &mut Vec<Action>) {
@@ -151,58 +182,46 @@ fn repo_row(ui: &mut Ui, repo: &'static Repo, state: &RepoState, actions: &mut V
     }
     if repo.check.is_none() {
         ui.label(RichText::new("No upstream to follow.").color(t.muted));
-    }
-    match &state.issue {
-        Some(issue) => {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Upstream has moved:").color(t.warn));
-                widgets::hud_link(ui, &issue.title, &issue.url);
-            });
-        }
-        None if repo.check.is_some() => {
-            ui.label(RichText::new("Up to date with upstream, as of the last check.").color(t.muted));
-        }
-        None => {}
-    }
-    if let Some(pr) = &state.sync_pr {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Waiting for review:").color(t.warn));
-            widgets::hud_link(ui, &pr.title, &pr.url);
-        });
-    }
-    for (label, run) in [("Check", &state.check_run), ("Prepare", &state.prepare_run), ("Release", &state.release_run)] {
-        if let Some(run) = run {
-            run_line(ui, label, run);
-        }
+        return;
     }
 
     let confirm_id = egui::Id::unique("maintainer-release-confirm");
     let mut confirm: Confirm = ui.data(|d| d.get_temp(confirm_id)).unwrap_or_default();
     let confirming = confirm.repo == Some(repo.repo);
+    let step = next_step(repo, state);
+    let (text, color, url) = status(&t, step, state);
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
-        if repo.check.is_some() && widgets::button(ui, "Check", Kind::Secondary, 0.0).on_hover_text("Look for new upstream changes").clicked() {
-            actions.push(Action::Check(repo.repo));
-        }
-        if repo.prepare.is_some()
-            && widgets::button(ui, "Prepare update", Kind::Secondary, 0.0)
-                .on_hover_text("Merge upstream on a branch and open a pull request for review")
-                .clicked()
-        {
-            actions.push(Action::Prepare(repo.repo));
-        }
-        match repo.release {
-            Some(Release::Tag) => {
-                if widgets::button(ui, "Release", Kind::Secondary, 0.0).on_hover_text("Tag a v* release on GitHub").clicked() {
-                    widgets::open_external_link(ui.ctx(), &format!("{}/releases/new", repo.web()));
+        let busy = |ui: &mut Ui, label: &str| {
+            ui.add_enabled_ui(false, |ui| widgets::button(ui, label, Kind::Secondary, 0.0));
+        };
+        match step {
+            Step::Checking => busy(ui, "Checking…"),
+            Step::Updating => busy(ui, "Updating…"),
+            Step::Publishing => busy(ui, "Publishing…"),
+            Step::Update { .. } => {
+                if widgets::button(ui, "Update", Kind::Primary, 0.0).on_hover_text("Merge the new changes, test them and publish").clicked() {
+                    actions.push(Action::Prepare(repo.repo));
                 }
             }
-            Some(_) if !confirming => {
-                if widgets::button(ui, "Release", Kind::Secondary, 0.0).clicked() {
-                    confirm = Confirm { repo: Some(repo.repo), version: String::new() };
+            Step::Release => {
+                if !confirming && widgets::button(ui, "Release", Kind::Primary, 0.0).on_hover_text("Publish what is on GitHub now").clicked() {
+                    if repo.release == Some(Release::Tag) {
+                        widgets::open_external_link(ui.ctx(), &format!("{}/releases/new", repo.web()));
+                    } else {
+                        confirm = Confirm { repo: Some(repo.repo), version: String::new() };
+                    }
                 }
             }
-            Some(_) | None => {}
+            Step::Check(_) => {
+                if widgets::button(ui, "Check", Kind::Secondary, 0.0).on_hover_text("Look for new upstream changes").clicked() {
+                    actions.push(Action::Check(repo.repo));
+                }
+            }
+        }
+        ui.label(RichText::new(text).color(color));
+        if let Some(url) = url {
+            widgets::hud_link(ui, "Details", url);
         }
     });
     if confirming {
