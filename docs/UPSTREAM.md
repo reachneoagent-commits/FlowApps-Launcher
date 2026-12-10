@@ -85,10 +85,10 @@ upstream's version of every branding-only file and re-running the script left no
 - **Upstream check** runs every Monday and on demand. It keeps one `upstream-update` issue current:
   the new upstream commits, a trial merge, and whether the rebrand still applies. It closes the issue
   once we're up to date.
-- **Upstream prepare** runs only by hand. It merges upstream on an `upstream-sync/<date>` branch,
-  re-applies the branding, checks it, updates `rebrand/upstream.json` and opens a pull request for
-  review. It needs the `UPSTREAM_PUSH_TOKEN` secret (see the workflow). If a conflict or the rebrand
-  needs a person, it stops without pushing anything; then merge by hand as above.
+- **Upstream prepare** runs weekly and on demand. It merges upstream, has Claude resolve conflicts
+  and rebrand failures (`rebrand/resolve.md`), builds and tests (`verify` in `upstream.json`), merges
+  the pull request and publishes a release (`rebrand/release.sh`). A failed merge, build or test stops
+  before main is touched. Needs the `UPSTREAM_PUSH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` secrets.
 
 `"conflicts"` in `rebrand/upstream.json` is `"stop"`: any conflict stops the prepare step, because this fork carries its own code. Upstream's own workflow changes are
 never brought in automatically; the pull request lists them. Locally: `python3 rebrand/upstream.py

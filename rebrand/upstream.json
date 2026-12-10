@@ -4,5 +4,7 @@
   "branch": "main",
   "commit": "66beafa52e2fffb082fe2bb79c702520b332c0bb",
   "date": "2026-11-11",
-  "conflicts": "stop"
+  "conflicts": "stop",
+  "runner": "macos-latest",
+  "verify": "cargo test --workspace"
 }
