@@ -270,7 +270,7 @@ impl LauncherUi {
         let full_brand_w = if wide_desktop { 258.0 } else { side_pad + logo.x + 16.0 };
         let compact_brand = !wide_desktop && mac_w + full_brand_w + tabs_w + 12.0 + right_w > width;
         let brand_w = if compact_brand { 48.0 } else { full_brand_w };
->        if bar != TitleBar::Native {
+        if bar != TitleBar::Native {
             widgets::title_bar_drag(ui);
         }
         let mut header_has_search = false;
@@ -2362,6 +2362,7 @@ enum PinDropAxis {
 /// Extensions page (it lists extensions from ArtCraft's servers), whatever the feature flags say.
 fn pages(_extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
     let pages = vec![(Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("FlowApps Suite"), count: None })];
+    pages
 }
 
 /// What the sort dropdown offers: the order and, for names and installation, which way.
