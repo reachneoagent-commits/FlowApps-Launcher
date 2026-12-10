@@ -1,7 +1,7 @@
 //! The drawn pieces of the Extensions page: the Filters popover's rows, the list view's table and
 //! the listing card. They only read a listing; the one action they offer is opening its project page.
-use flowapps_launcher_core::extensions::Listing;
 use egui::Ui;
+use flowapps_launcher_core::extensions::Listing;
 
 use super::Extensions;
 use super::thumbs::Thumbs;

@@ -5,9 +5,9 @@
 //! The card beside the page shows only what the launcher's published releases say. It is left
 //! out when the running version's release is not known, so nothing is invented.
 
+use egui::{RichText, Ui};
 use flowapps_launcher_core::catalog::{LAUNCHER, LAUNCHER_ID};
 use flowapps_launcher_core::protocol::Command;
-use egui::{RichText, Ui};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;

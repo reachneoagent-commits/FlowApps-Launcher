@@ -2651,6 +2651,46 @@
       "file": "apps/flowapps-launcher/src/main.rs",
       "find": "\"ArtCraft Launcher: another launcher",
       "replace": "\"FlowApps Launcher: another launcher"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": "println!(\"cargo:rerun-if-changed=../../assets/app-icon/artcraft-launcher.ico\");",
+      "replace": "println!(\"cargo:rerun-if-changed=../../assets/app-icon/flowapps-launcher.ico\");"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": "res.set_icon(\"../../assets/app-icon/artcraft-launcher.ico\")",
+      "replace": "res.set_icon(\"../../assets/app-icon/flowapps-launcher.ico\")"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": ".set(\"ProductName\", \"ArtCraft Launcher\")",
+      "replace": ".set(\"ProductName\", \"FlowApps\")"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": ".set(\"FileDescription\", \"ArtCraft Launcher installer helper\")",
+      "replace": ".set(\"FileDescription\", \"FlowApps installer helper\")"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": ".set(\"LegalCopyright\", \"Copyright (c) the ArtCraft Launcher authors. MIT OR Apache-2.0.\")",
+      "replace": ".set(\"LegalCopyright\", \"Copyright (c) Reach Neo. MIT OR Apache-2.0.\")"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": ".set(\"OriginalFilename\", \"artcraft-launcher-helper.exe\")",
+      "replace": ".set(\"OriginalFilename\", \"flowapps-launcher-helper.exe\")"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": ".set(\"InternalName\", \"artcraft-launcher-helper\");",
+      "replace": ".set(\"InternalName\", \"flowapps-launcher-helper\");"
+    },
+    {
+      "file": "apps/flowapps-launcher-helper/build.rs",
+      "find": "println!(\"cargo:warning=artcraft-launcher-helper.exe built without icon/version resources: {e}\");",
+      "replace": "println!(\"cargo:warning=flowapps-launcher-helper.exe built without icon/version resources: {e}\");"
     }
   ],
   "prepend": [

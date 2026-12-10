@@ -4,7 +4,7 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=../../assets/app-icon/artcraft-launcher.ico");
+    println!("cargo:rerun-if-changed=../../assets/app-icon/flowapps-launcher.ico");
     println!("cargo:rerun-if-env-changed=FLOWAPPS_LAUNCHER_REQUIRE_WINRES");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
@@ -21,18 +21,18 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_icon("../../assets/app-icon/artcraft-launcher.ico")
-        .set("ProductName", "ArtCraft Launcher")
-        .set("FileDescription", "ArtCraft Launcher installer helper")
+    res.set_icon("../../assets/app-icon/flowapps-launcher.ico")
+        .set("ProductName", "FlowApps")
+        .set("FileDescription", "FlowApps installer helper")
         .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the ArtCraft Launcher authors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "artcraft-launcher-helper.exe")
-        .set("InternalName", "artcraft-launcher-helper");
+        .set("LegalCopyright", "Copyright (c) Reach Neo. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "flowapps-launcher-helper.exe")
+        .set("InternalName", "flowapps-launcher-helper");
     if let Err(e) = res.compile() {
         if std::env::var_os("FLOWAPPS_LAUNCHER_REQUIRE_WINRES").is_some() {
             println!("cargo:warning=embedding Windows resources failed: {e}");
             std::process::exit(1);
         }
-        println!("cargo:warning=artcraft-launcher-helper.exe built without icon/version resources: {e}");
+        println!("cargo:warning=flowapps-launcher-helper.exe built without icon/version resources: {e}");
     }
 }

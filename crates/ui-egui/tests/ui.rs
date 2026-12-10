@@ -4231,7 +4231,14 @@ fn click_at(h: &mut Harness<'_, Option<LauncherUi>>, pos: egui::Pos2) -> Vec<egu
 /// click just beside them is still the backdrop's (#853).
 #[test]
 fn the_lifted_caption_buttons_leave_tab_and_the_backdrop_to_the_dialog() {
-    let (mut h, _) = harness_with_title_bar(with_installed(events(), "gramflow"), ViewMode::Grid, egui::Theme::Dark, true, 1.0, flowapps_launcher_ui_egui::TitleBar::Custom);
+    let (mut h, _) = harness_with_title_bar(
+        with_installed(events(), "gramflow"),
+        ViewMode::Grid,
+        egui::Theme::Dark,
+        true,
+        1.0,
+        flowapps_launcher_ui_egui::TitleBar::Custom,
+    );
     h.run_steps(6);
     let tab = |h: &mut Harness<'_, Option<LauncherUi>>| -> String {
         h.key_press(egui::Key::Tab);
@@ -8059,8 +8066,8 @@ fn back_to_top_shows_once_the_toolbar_has_scrolled_away_and_brings_it_back() {
 #[test]
 #[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
 fn settings_extensions_controls_stay_off_until_a_feature_exists() {
-    use flowapps_launcher_core::protocol::FeatureFlags;
     use egui::accesskit::{Role, Toggled};
+    use flowapps_launcher_core::protocol::FeatureFlags;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);

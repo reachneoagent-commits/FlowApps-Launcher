@@ -1,8 +1,8 @@
 //! Pre-release discovery and consent. The same backend contract owns all side effects.
 
+use egui::{RichText, Ui};
 use flowapps_launcher_core::Platform;
 use flowapps_launcher_core::protocol::{Backend, BackendOptions, Command, Event, JobPhase, LatestRelease, NightlyOperation, NightlyStatus};
-use egui::{RichText, Ui};
 use std::collections::BTreeMap;
 
 use crate::app::{LauncherUi, UiAction};
@@ -3979,9 +3979,9 @@ mod polish_tests {
 #[cfg(test)]
 mod trust_gate_tests {
     use super::*;
-    use flowapps_launcher_core::protocol::Capabilities;
     use egui_kittest::Harness;
     use egui_kittest::kittest::{NodeT, Queryable};
+    use flowapps_launcher_core::protocol::Capabilities;
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -4431,10 +4431,10 @@ mod auto_update_tests {
 #[cfg(target_os = "linux")]
 mod native_bridge_tests {
     use super::*;
-    use flowapps_launcher_core::protocol::Capabilities;
-    use flowapps_launcher_native::backend::test_support::{Scenario, developer_builds_backend};
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
+    use flowapps_launcher_core::protocol::Capabilities;
+    use flowapps_launcher_native::backend::test_support::{Scenario, developer_builds_backend};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::sync::{Arc, Mutex};

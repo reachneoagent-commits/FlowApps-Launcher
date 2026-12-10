@@ -1,8 +1,8 @@
 //! The Settings dialog: a large card in the shape of the app page (see `sheet.rs`), with the
 //! groups of settings in boxes, two columns once the window is wide enough.
 
-use flowapps_launcher_core::PackageKind;
 use egui::{RichText, Ui, vec2};
+use flowapps_launcher_core::PackageKind;
 
 use crate::app::{Host, LauncherUi};
 use crate::sheet;

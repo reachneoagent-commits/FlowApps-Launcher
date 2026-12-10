@@ -6,9 +6,9 @@
 //! off, with a line that says so. Do not enable one before the thing it does works. The page
 //! shows what the store says (on or off), never "connected": the launcher contacts no connection.
 
+use egui::{RichText, Ui, vec2};
 use flowapps_launcher_core::CraftApp;
 use flowapps_launcher_core::ai_connections::{AiAppUse, AiConnection};
-use egui::{RichText, Ui, vec2};
 
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;

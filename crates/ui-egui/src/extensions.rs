@@ -1,7 +1,7 @@
 //! Read-only project discovery. All platform-specific transport belongs to the backend.
+use egui::Ui;
 use flowapps_launcher_core::extensions::{CatalogPage, CatalogReply, MARKETPLACE};
 use flowapps_launcher_core::protocol::Backend;
-use egui::Ui;
 
 use crate::i18n::fmt;
 use crate::theme::Tokens;

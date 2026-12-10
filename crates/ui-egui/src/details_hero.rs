@@ -2,9 +2,9 @@
 //! main action button. The wide card draws them on one row, so the header is only as tall as the
 //! icon needs; narrower cards stack them. `details_collapse.rs` measures this hero and folds it.
 
+use egui::{Color32, CornerRadius, Id, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use flowapps_launcher_core::details::AppDetails;
 use flowapps_launcher_core::status::AppStatus;
-use egui::{Color32, CornerRadius, Id, Margin, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 
 use crate::app::LauncherUi;
 use crate::i18n::{current, tr_ctx};

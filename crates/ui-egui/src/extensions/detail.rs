@@ -2,8 +2,8 @@
 //! craft.ing's catalog gives them, under the header every large dialog shares. It only reads the
 //! listing; its actions open the project page on craft.ing or one of the publisher's own links
 //! in the browser (`Listing::links`).
-use flowapps_launcher_core::extensions::{Link, Listing};
 use egui::Ui;
+use flowapps_launcher_core::extensions::{Link, Listing};
 
 use super::thumbs::Thumbs;
 use super::{Extensions, parts};

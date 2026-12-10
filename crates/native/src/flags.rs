@@ -3,8 +3,8 @@
 //! Optional surfaces that are not ready for Stable stay off by default until explicitly enabled
 //! through `ArtCraft/flags.toml` or `CRAFT_FLAGS`.
 
-use flowapps_launcher_core::protocol::FeatureFlags;
 use craft_flags::Flag;
+use flowapps_launcher_core::protocol::FeatureFlags;
 
 /// Extensions (`craft.ing`) marketplace discovery, Settings category, Search group, and community CTA.
 pub const EXTENSIONS: Flag = Flag {

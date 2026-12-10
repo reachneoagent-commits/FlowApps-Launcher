@@ -9,8 +9,8 @@
 //! - No text is lost. A mark with no partner (`**` with no closing `**`) stays as plain text.
 //! - A link is only clickable when [`safe_web_link`] accepts it; otherwise its text shows alone.
 
-use flowapps_launcher_core::release::safe_web_link;
 use egui::{Color32, RichText, Ui};
+use flowapps_launcher_core::release::safe_web_link;
 
 use crate::theme::{self, Tokens};
 

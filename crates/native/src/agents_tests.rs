@@ -16,8 +16,7 @@ fn the_app_list_has_every_app_with_a_cli_started_as_plain_mcp() {
     let cli = |name: &str| dir.path().join(name);
     std::fs::write(cli("wordflow-cli.exe"), []).unwrap();
     std::fs::write(cli("excelflow-cli.exe"), []).unwrap();
-    let apps: Vec<_> =
-        ["wordflow", "excelflow", "pdfflow"].into_iter().filter_map(|id| native_entry(app(id), cli(id).to_str().unwrap())).collect();
+    let apps: Vec<_> = ["wordflow", "excelflow", "pdfflow"].into_iter().filter_map(|id| native_entry(app(id), cli(id).to_str().unwrap())).collect();
     assert_eq!(apps.len(), 2, "apps without a CLI are left out");
     assert_eq!((apps[0].id.as_str(), apps[0].name.as_str()), ("wordflow", "Wordflow"));
     assert_eq!(apps[0].command, cli("wordflow-cli.exe"));

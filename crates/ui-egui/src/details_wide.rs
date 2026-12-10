@@ -3,10 +3,10 @@
 //! footer bar pinned under the page with the app's website, source code and support links.
 //! Narrower cards keep the stacked layout in `details.rs`.
 
+use egui::{Margin, RichText, Ui};
 use flowapps_launcher_core::CraftApp;
 use flowapps_launcher_core::details::AppDetails;
 use flowapps_launcher_core::release::{Release, is_nightly};
-use egui::{Margin, RichText, Ui};
 
 use crate::app::LauncherUi;
 use crate::details::DetailTab;

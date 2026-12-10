@@ -4,9 +4,9 @@
 //! a key, or contact a connection from here. It reports what the store says, so it never claims a
 //! connection is reachable.
 
-use flowapps_launcher_core::ai_connections::{AiAppUse, AiConnection, AiConnections};
 use craft_ai_core::endpoint::Endpoint;
 use craft_ai_core::{Locality, StoreFile};
+use flowapps_launcher_core::ai_connections::{AiAppUse, AiConnection, AiConnections};
 
 /// `host[:port]` of an endpoint, without its path or query. `None` when it does not parse.
 fn host_of(endpoint: &str) -> Option<String> {

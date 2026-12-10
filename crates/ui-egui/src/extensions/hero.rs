@@ -16,8 +16,8 @@
 //! time is zero, see `motion::apply`) it never turns by itself and a turn lands at once. The name
 //! of the listing in front is a polite live region while the stage is not turning by itself, so a
 //! turn the user makes is announced and the turns nobody asked for are not.
-use flowapps_launcher_core::extensions::Listing;
 use egui::{Rect, Ui, pos2, vec2};
+use flowapps_launcher_core::extensions::Listing;
 
 use super::orbit::{self, Orbit};
 use super::parts;

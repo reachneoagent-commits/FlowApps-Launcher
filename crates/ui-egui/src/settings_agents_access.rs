@@ -5,9 +5,9 @@
 //! `McpSetAccess`; Cancel, Escape or a click outside drops the draft. The list is the installed
 //! apps the backend says agents can work with, never the whole catalog.
 
+use egui::{RichText, Ui, vec2};
 use flowapps_launcher_core::CraftApp;
 use flowapps_launcher_core::protocol::Command;
-use egui::{RichText, Ui, vec2};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;

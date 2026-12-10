@@ -223,9 +223,9 @@ mod tests {
     use std::rc::Rc;
     use std::sync::mpsc::{SyncSender, sync_channel};
 
+    use egui_kittest::kittest::Queryable;
     use flowapps_launcher_core::extensions::{CatalogPage, CatalogReply, Listing, Publisher};
     use flowapps_launcher_core::protocol::{Backend, Capabilities, Command, Event};
-    use egui_kittest::kittest::Queryable;
 
     use super::Extensions;
 

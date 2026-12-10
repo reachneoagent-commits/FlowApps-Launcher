@@ -194,12 +194,7 @@ impl LauncherUi {
                         tl!("Shows the window on the desktop you are using."),
                     );
                     ui.add_enabled_ui(host.has_tray() && self.settings.close_to_tray, |ui| {
-                        switch_row(
-                            ui,
-                            &mut self.settings.hide_from_dock_when_hidden,
-                            tl!("Hide FlowApps from the Dock while in the background"),
-                            "",
-                        );
+                        switch_row(ui, &mut self.settings.hide_from_dock_when_hidden, tl!("Hide FlowApps from the Dock while in the background"), "");
                     });
                 }
                 if let Some(mut on) = host.login_item()

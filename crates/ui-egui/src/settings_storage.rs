@@ -5,8 +5,8 @@
 //! thread; a number that is not known yet is not drawn, never guessed. The page shows nothing it
 //! cannot do: there is no row for a feature the launcher does not have.
 
-use flowapps_launcher_core::protocol::{Command, JobPhase};
 use egui::{RichText, Ui, vec2};
+use flowapps_launcher_core::protocol::{Command, JobPhase};
 
 use crate::app::{Host, LauncherUi};
 use crate::i18n::fmt;

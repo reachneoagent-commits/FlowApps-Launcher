@@ -588,8 +588,8 @@ impl Adapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flowapps_launcher_core::nightly::{Download, Isolation, Target};
     use craft_nightly::{LAUNCH_PROFILE_FLAG, NIGHTLY_V1_CONTRACT, PROFILE_ROOT_FLAG};
+    use flowapps_launcher_core::nightly::{Download, Isolation, Target};
 
     /// New Nightly installs are offered where the platform's signing trust is configured and an app
     /// has an admitted adapter: today Windows, Linux and macOS each on its own OS, since each trust

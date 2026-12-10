@@ -11,9 +11,9 @@
 //! - Uninstall is last, set apart, and marked by more than colour (its own place and the "…"
 //!   that says it asks first).
 
+use egui::{RichText, Ui};
 use flowapps_launcher_core::protocol::{Command, VersionTrack};
 use flowapps_launcher_core::status::AppStatus;
-use egui::{RichText, Ui};
 
 use crate::app::{Dialog, LauncherUi};
 use crate::details_wide::fact_row;

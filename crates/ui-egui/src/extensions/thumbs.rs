@@ -26,9 +26,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc::TryRecvError;
 
+use egui::Ui;
 use flowapps_launcher_core::extensions::{Listing, ThumbnailReply, picture_size, thumbnail_ok};
 use flowapps_launcher_core::protocol::Backend;
-use egui::Ui;
 
 use super::decode::{Decoded, Decoder, bytes_at};
 use crate::theme::Tokens;

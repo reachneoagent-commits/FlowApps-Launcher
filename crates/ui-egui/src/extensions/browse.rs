@@ -1,8 +1,8 @@
 //! The Craft app tiles of the Extensions storefront: one per Craft app that listings work with.
 //! Pressing a tile sets that filter, as the Filters popover does, so a tile changes nothing it
 //! cannot.
-use flowapps_launcher_core::extensions::Listing;
 use egui::Ui;
+use flowapps_launcher_core::extensions::Listing;
 
 use super::Extensions;
 use crate::i18n::fmt;

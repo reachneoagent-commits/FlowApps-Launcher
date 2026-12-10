@@ -1,8 +1,8 @@
 //! Tests for the Extensions page: catalog loading, the tabs and the project links.
 use super::*;
+use egui_kittest::kittest::Queryable;
 use flowapps_launcher_core::extensions::{Listing, Publisher};
 use flowapps_launcher_core::protocol::{Capabilities, Command, Event};
-use egui_kittest::kittest::Queryable;
 
 struct NoBackend;
 impl Backend for NoBackend {

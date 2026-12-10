@@ -17,11 +17,11 @@ use serde_json::{Map, Value, json};
 
 use flowapps_launcher_core::CraftApp;
 
-/// The key our entry has in a client's `mcpServers`.
-pub use flowapps_launcher_core::mcp_config::SERVER_KEY;
 /// The app list and its folder override, from `craft-ai-agents` (the one place that reads and
 /// writes them, for the launcher, the gateway and every app).
 pub use craft_ai_agents::{APPS_FILE, AppEntry, DIR_ENV};
+/// The key our entry has in a client's `mcpServers`.
+pub use flowapps_launcher_core::mcp_config::SERVER_KEY;
 /// Largest client configuration read; anything bigger is not a configuration file.
 const MAX_CONFIG_BYTES: u64 = 64 << 20;
 

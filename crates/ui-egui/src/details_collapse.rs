@@ -12,8 +12,8 @@
 //!   with the icon and wordmark at the left and plain buttons then the close at the right, no
 //!   arrows, pin or ⋯; a running or paused download adds a status line and a progress bar under it.
 
-use flowapps_launcher_core::protocol::{Command, JobPhase};
 use egui::{CornerRadius, Id, Margin, Rect, RichText, Ui, emath::easing, vec2};
+use flowapps_launcher_core::protocol::{Command, JobPhase};
 
 use crate::app::LauncherUi;
 use crate::i18n::fmt;
