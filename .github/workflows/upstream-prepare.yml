@@ -154,6 +154,7 @@ jobs:
           BRANCH: ${{ steps.prep.outputs.branch }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
+          git diff --quiet || git commit -qam "chore: update lock files after upstream merge"
           git bundle create sync.bundle "origin/$BASE..$BRANCH"
           cp "$RUNNER_TEMP/pr.md" pr.md
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
@@ -200,4 +201,4 @@ jobs:
           gh pr merge "$URL" --merge --delete-branch
           git checkout -q "$BASE"
           git pull -q --ff-only
-          bash rebrand/release.sh
+          if [ -f rebrand/release.sh ]; then bash rebrand/release.sh; else echo "::notice::Merged. This app is released by hand."; fi
