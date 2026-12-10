@@ -1632,7 +1632,7 @@ impl Work {
         match self {
             Self::Launch(_) => NightlyOperation::Open,
             Self::Uninstall => NightlyOperation::Uninstall,
-            Self::Install(_) | Self::Replace(_) | Self::Chosen(_) | Self::Move(_) => NightlyOperation::Install,
+            Self::Install(_) | Self::Replace(_) | Self::QuitInstall | Self::Chosen(_) | Self::Move(_) => NightlyOperation::Install,
         }
     }
 }
