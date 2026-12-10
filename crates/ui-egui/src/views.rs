@@ -1,7 +1,7 @@
 //! The header, toolbar, footer, the grid of cards and the table, laid out like the apps page on
 //! getartcraft.com: hairline cells, mono labels and square controls.
 
-use egui::{Color32, CornerRadius, FontId, Rect, RichText, Sense, Stroke, Ui, vec2};
+use egui::{Color32, CornerRadius, Rect, RichText, Sense, Stroke, Ui, vec2};
 use flowapps_launcher_core::catalog::AppKind;
 use flowapps_launcher_core::details::AppDetails;
 use flowapps_launcher_core::platform::pick_asset;
@@ -15,17 +15,6 @@ use crate::model::{self, AppEntry};
 use crate::settings::{Filter, SortKey, ViewMode};
 use crate::theme::{self, Tokens, rgb, tint};
 use crate::widgets::{self, Kind};
-
-/// The byline that says who makes an app: "by ArtCraft" or "by <publisher>". Official apps take
-/// the accent colour, community apps the muted one.
-fn kind_badge(ui: &mut Ui, app: &flowapps_launcher_core::CraftApp, t: &Tokens) {
-    let text = fmt(tl!("by {name}"), &[("name", app.publisher)]);
-    let color = match app.kind {
-        AppKind::Official => t.accent_ink,
-        AppKind::Community => t.muted,
-    };
-    widgets::badge(ui, &text, color);
-}
 
 /// Prefix, word boundary, substring, then ordered subsequence. The query is normalized once by the caller.
 pub(crate) fn search_rank(name: &str, query: &str) -> Option<u8> {
@@ -194,6 +183,10 @@ fn header_page_choices(nightly_visible: bool, extensions: bool) -> Vec<(Option<P
     if nightly_visible {
         choices.insert(1, (None, widgets::Cell { label: tl!("Nightly"), tip: tl!("Developer Builds"), count: None }));
     }
+    // A lone "Apps" tab leads nowhere new, so FlowApps shows no tabs.
+    if choices.len() == 1 {
+        choices.clear();
+    }
     choices
 }
 
@@ -354,15 +347,6 @@ impl LauncherUi {
         }
     }
 
-    fn origin_tabs(&mut self, ui: &mut Ui) {
-        if !self.settings.hide_community_apps {
-            let options = [(None, tl!("All apps")), (Some(AppKind::Official), tl!("FlowApps")), (Some(AppKind::Community), tl!("Community"))];
-            let cells = options.map(|(kind, label)| (kind, widgets::Cell { label, tip: label, count: None }));
-            let sizes = if ui.available_width() >= 680.0 { [96.0, 80.0, 136.0] } else { [0.0; 3] }.map(|width| vec2(width, crate::bar::h(ui)));
-            widgets::cells_with_focus(ui, &mut self.origin_filter, &cells, 0.0, false, &sizes);
-        }
-    }
-
     /// A banner over the toolbar when a newer FlowApps release is known: either the
     /// update-in-place controls, or a plain link when this build can't update itself.
     fn launcher_update_banner(&mut self, ui: &mut Ui, t: &Tokens, r: &flowapps_launcher_core::Release) {
@@ -433,7 +417,7 @@ impl LauncherUi {
         });
     }
 
-    /// The Apps toolbar's main row: origin tabs, optional hidden-apps toggle, update-all/refresh
+    /// The Apps toolbar's main row: sort order, optional hidden-apps toggle, update-all/refresh
     /// pair, and the view switcher. Returns whether Update all moves to a compact second row.
     fn toolbar_row(&mut self, ui: &mut Ui, updates: usize) -> bool {
         let mut compact = false;
@@ -441,9 +425,7 @@ impl LauncherUi {
             if self.page != Page::Apps {
                 return;
             }
-            self.origin_tabs(ui);
             if self.settings.view == ViewMode::Grid && ui.ctx().content_rect().width() >= 1200.0 {
-                ui.add_space(12.0);
                 self.sort_picker(ui);
             }
             // Hiding an app is only undone from here, so the way back to the hidden ones stays
@@ -1152,10 +1134,10 @@ impl LauncherUi {
         }
         let width = ui.available_width();
         let layout = crate::catalog_layout::CatalogLayout::new(ui.ctx().content_rect().width(), self.settings.icon_size);
-        let (cols, card_w) = layout.columns(width);
+        let (cols, card_w) = layout.compact_columns(width);
         let mut rows = ids.chunks(cols).peekable();
         while let Some(row) = rows.next() {
-            let height = crate::card_parts::card_row_height(ui, self.settings.icon_size);
+            let height = crate::card_parts::compact_card_height(ui, self.settings.icon_size);
             let (area, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
             for (column, id) in row.iter().enumerate() {
                 let min = area.min + vec2(column as f32 * (card_w + layout.gap), 0.0);
@@ -1182,7 +1164,7 @@ impl LauncherUi {
             if !ids.is_empty() {
                 ui.add_space(8.0);
             }
-            let height = crate::card_parts::card_row_height(ui, self.settings.icon_size);
+            let height = crate::card_parts::compact_card_height(ui, self.settings.icon_size);
             let (area, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
             self.community_bridge(ui, Rect::from_min_size(area.min, vec2(card_w, height)));
         }
@@ -1257,11 +1239,15 @@ impl LauncherUi {
         identity.spacing_mut().item_spacing.y = 8.0;
         identity.spacing_mut().interact_size.y = 0.0;
         widgets::wordmark(&mut identity, app, geometry.name_size());
-        // One line of description and the publisher's line at one place on every card, installed
-        // or not, so every card has the same height and spacing (`card_row_height`).
-        crate::card_parts::blurb(&mut identity, tr_ctx(current(), app.id, app.tagline), t.muted, 1);
-        let byline = crate::card_parts::byline(app.publisher, &t);
-        let meta_rect = geometry.meta(identity.min_rect().bottom());
+        identity.add(egui::Label::new(crate::card_parts::byline(app.publisher, &t)).selectable(false).truncate());
+        // Two lines of description under the icon and one version line, at one place on every
+        // card, installed or not (`compact_card_height`).
+        let blurb_top = icon_rect.bottom().max(identity.min_rect().bottom()) + 12.0;
+        let blurb_rect = Rect::from_min_size(egui::pos2(content.left(), blurb_top), vec2(content.width(), 36.0));
+        let mut description = ui.new_child(egui::UiBuilder::new().id_salt(("blurb", id)).max_rect(blurb_rect).layout(egui::Layout::top_down(egui::Align::Min)));
+        crate::card_parts::blurb(&mut description, tr_ctx(current(), app.id, app.tagline), t.muted, 2);
+        let meta_top = rect.bottom() - 16.0 - crate::card_parts::card_action_h(ui) - 26.0;
+        let meta_rect = Rect::from_min_size(egui::pos2(content.left(), meta_top), vec2(content.width(), 18.0));
         let mut meta = ui.new_child(
             egui::UiBuilder::new().id_salt(("card-meta", id)).max_rect(meta_rect).layout(egui::Layout::left_to_right(egui::Align::Center)),
         );
@@ -1271,7 +1257,6 @@ impl LauncherUi {
             let ink = if t.dark { Color32::from_rgb(10, 10, 10) } else { Color32::WHITE };
             widgets::tag(&mut meta, tl!("Running"), t.app_ink(app), ink);
         }
-        meta.add(egui::Label::new(byline).selectable(false).truncate());
         if entry.installed.is_some() {
             meta.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if entry.installed_without_stable_release() {

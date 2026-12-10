@@ -1263,11 +1263,6 @@
       "replace": "let name = format!(\"FlowApps {}\", env!(\"CARGO_PKG_VERSION\"));"
     },
     {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": "(Some(AppKind::Official), tl!(\"ArtCraft\"))",
-      "replace": "(Some(AppKind::Official), tl!(\"FlowApps\"))"
-    },
-    {
       "file": "crates/ui-egui/src/versions.rs",
       "find": ".then(|| crate::fmt(tl!(\"ArtCraft Launcher can't install version {version} over this copy.\"), &[(\"version\", tag)]))",
       "replace": ".then(|| crate::fmt(tl!(\"FlowApps can't install version {version} over this copy.\"), &[(\"version\", tag)]))"

@@ -219,6 +219,18 @@ pub(crate) fn card_row_height(ui: &Ui, icon_size: crate::settings::IconSize) -> 
     height - crate::density::Density::get(ui.ctx()).card_trim
 }
 
+/// The height of a compact card on the Apps page: the icon with the name beside it, two lines of
+/// description under them, the version, then the buttons.
+pub(crate) fn compact_card_height(ui: &Ui, icon_size: crate::settings::IconSize) -> f32 {
+    use crate::settings::IconSize;
+    let height = match icon_size {
+        IconSize::Large => 272.0,
+        IconSize::Small => 220.0,
+        IconSize::Medium => 242.0,
+    };
+    height - crate::density::Density::get(ui.ctx()).card_trim
+}
+
 /// Where the parts of a catalogue card sit inside its rectangle. The Apps and Nightly pages both
 /// lay their cards out from this, so the two stay the same (Jeremy, 05/12: Apps is the standard).
 pub(crate) struct CardGeometry {

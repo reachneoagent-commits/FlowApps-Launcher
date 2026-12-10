@@ -4678,23 +4678,23 @@ fn the_card_menu_rows_touch_and_its_rules_run_full_width() {
 }
 
 #[test]
-fn card_sort_sits_beside_the_origin_tabs_and_table_sort_is_in_the_headers() {
+fn card_sort_shows_without_origin_tabs_and_table_sort_is_in_the_headers() {
     for view in [ViewMode::Grid, ViewMode::Table] {
         let (mut h, _) = harness(view, egui::Theme::Dark, true);
         h.set_size(egui::vec2(1600.0, 900.0));
         h.run_steps(8);
-        let community = h.get_by_label("Community").rect();
-        let sorts: Vec<egui::Rect> = h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").map(|n| n.rect()).collect();
+        // FlowApps has no "All apps / FlowApps / Community" tabs, and no lone "Apps" page tab.
+        for tab in ["All apps", "Community", "Apps"] {
+            assert!(h.query_by_role_and_label(egui::accesskit::Role::Button, tab).is_none(), "{tab} tab is gone");
+        }
+        let sorts = h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").count();
         if view == ViewMode::Table {
-            assert!(sorts.is_empty(), "table sorting is in its headers");
+            assert_eq!(sorts, 0, "table sorting is in its headers");
             h.get_by_role_and_label(egui::accesskit::Role::Button, "App");
             h.get_by_role_and_label(egui::accesskit::Role::Button, "Version");
-            continue;
+        } else {
+            assert_eq!(sorts, 1, "{view:?}: one sort control");
         }
-        assert_eq!(sorts.len(), 1, "{view:?}: one sort control");
-        let sort = sorts[0];
-        assert!((sort.center().y - community.center().y).abs() < 2.0, "{view:?}: sort shares the tabs' row: {sort:?} vs {community:?}");
-        assert!(sort.left() >= community.right(), "{view:?}: sort follows the tabs");
     }
 }
 
@@ -8042,7 +8042,7 @@ fn back_to_top_shows_once_the_toolbar_has_scrolled_away_and_brings_it_back() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1180.0, 600.0));
     h.run_steps(8);
-    let toolbar = h.get_by_label("All apps").rect();
+    let toolbar = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").rect();
     assert!(h.query_by_label("Back to top").is_none(), "nothing to go back to at the top of the page");
     h.event(egui::Event::PointerMoved(egui::pos2(300.0, 400.0)));
     h.event(egui::Event::MouseWheel {
@@ -8053,11 +8053,11 @@ fn back_to_top_shows_once_the_toolbar_has_scrolled_away_and_brings_it_back() {
         modifiers: egui::Modifiers::NONE,
     });
     h.run_steps(30);
-    let scrolled = h.get_by_label("All apps").rect();
+    let scrolled = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").rect();
     assert!(scrolled.bottom() < toolbar.top(), "the toolbar scrolled away with the cards: {toolbar:?} -> {scrolled:?}");
     h.get_by_label("Back to top").click();
     h.run_steps(30);
-    assert_eq!(h.get_by_label("All apps").rect(), toolbar, "the page is back at its top");
+    assert_eq!(h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").rect(), toolbar, "the page is back at its top");
     assert!(h.query_by_label("Back to top").is_none());
 }
 

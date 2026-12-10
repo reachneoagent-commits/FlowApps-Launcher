@@ -54,6 +54,20 @@ impl CatalogLayout {
             IconSize::Medium => (410.0, 6),
             IconSize::Large => (470.0, 5),
         };
+        self.fit(available, minimum, limit)
+    }
+
+    /// The Apps grid's compact, nearly square cards: more of them to a row than [`Self::columns`].
+    pub fn compact_columns(&self, available: f32) -> (usize, f32) {
+        let (minimum, limit) = match self.density {
+            IconSize::Small => (264.0, 8),
+            IconSize::Medium => (310.0, 7),
+            IconSize::Large => (370.0, 6),
+        };
+        self.fit(available, minimum, limit)
+    }
+
+    fn fit(&self, available: f32, minimum: f32, limit: usize) -> (usize, f32) {
         let n = (((available + self.gap) / (minimum + self.gap)).floor() as usize).clamp(1, limit);
         (n, (available - (n - 1) as f32 * self.gap) / n as f32)
     }
@@ -78,6 +92,13 @@ mod tests {
         let (columns, _) = CatalogLayout::new(1700.0, IconSize::Small).columns(1620.0);
         assert_eq!(columns, 4, "the 4-column grid Jeremy approved at his window size");
     }
+    /// FlowApps' compact cards: four to a row in the launcher's usual window, not three.
+    #[test]
+    fn compact_cards_fit_four_to_a_usual_window() {
+        let layout = CatalogLayout::new(1250.0, IconSize::Small);
+        assert_eq!(layout.compact_columns(layout.rail).0, 4);
+    }
+
     #[test]
     fn catalogue_matches_design_viewports() {
         use IconSize::*;
