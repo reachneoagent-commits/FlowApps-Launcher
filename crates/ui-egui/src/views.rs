@@ -177,6 +177,12 @@ pub(crate) const FOOTER_H: f32 = 34.0;
 const TRAFFIC_LIGHTS_W: f32 = 72.0;
 /// Minimum inline width needed to keep global search inside the top header bar.
 const MIN_HEADER_SEARCH_W: f32 = 200.0;
+/// From this window width the refresh button says "Check for updates" beside its icon.
+const LABELLED_REFRESH_W: f32 = 900.0;
+
+fn labelled_refresh(ui: &Ui) -> bool {
+    ui.ctx().content_rect().width() >= LABELLED_REFRESH_W
+}
 
 fn header_page_choices(nightly_visible: bool, extensions: bool) -> Vec<(Option<Page>, widgets::Cell<'static>)> {
     let mut choices: Vec<_> = pages(extensions).into_iter().map(|(page, cell)| (Some(page), cell)).collect();
@@ -444,7 +450,8 @@ impl LauncherUi {
             // View (36) + gap (12) + Refresh (36), plus the measured localized Update all
             // caption and an allowance for the layout spacing.
             let update_width = widgets::button_width(ui, tl!("Update all"), 104.0);
-            compact = show_update && ui.available_width() < 92.0 + update_width;
+            let caption = if labelled_refresh(ui) { crate::bar::labelled_refresh_width(ui, tl!("Check for updates")) - 36.0 } else { 0.0 };
+            compact = show_update && ui.available_width() < 92.0 + caption + update_width;
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.view_menu(ui);
                 ui.add_space((12.0 - ui.spacing().item_spacing.x).max(0.0));
@@ -914,7 +921,13 @@ impl LauncherUi {
     /// The toolbar's check button. It queues a forced check through the UI action boundary and is
     /// disabled while `self.checking`; the backend receives the check only when this pass flushes.
     fn refresh_button(&mut self, ui: &mut Ui) {
-        if crate::bar::refresh_button(ui, tl!("Check for updates"), self.checking).clicked() {
+        let text = tl!("Check for updates");
+        let response = if labelled_refresh(ui) {
+            crate::bar::labelled_refresh_button(ui, text, self.checking)
+        } else {
+            crate::bar::refresh_button(ui, text, self.checking)
+        };
+        if response.clicked() {
             self.check_now_from_ui();
         }
     }

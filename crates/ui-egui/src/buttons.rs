@@ -41,6 +41,33 @@ pub(crate) enum Tone {
     Selected,
 }
 
+/// The width of [`labelled`] with `text`: padding, mark, gap, caption, padding.
+pub(crate) fn labelled_width(ui: &Ui, text: &str) -> f32 {
+    12.0 + MARK + 8.0 + crate::widgets::button_label(ui, text).size().x + 12.0
+}
+
+/// [`square`]'s raised box widened to carry a caption after its mark.
+pub(crate) fn labelled(ui: &mut Ui, mark: &str, text: &str, busy: bool) -> Response {
+    let t = Tokens::get(ui.ctx());
+    let size = vec2(labelled_width(ui, text), crate::bar::h(ui));
+    let (rect, resp) = ui.allocate_exact_size(size, if busy { Sense::hover() } else { Sense::click() });
+    let (fill, ink) = if resp.hovered() && !busy { (t.hover, t.ink_strong) } else { (t.control, t.muted) };
+    let galley = crate::widgets::button_label(ui, text);
+    let p = ui.painter();
+    p.rect_filled(rect, CornerRadius::ZERO, fill);
+    p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+    let middle = Rect::from_min_size(egui::pos2(rect.left() + 12.0, rect.center().y - MARK / 2.0), vec2(MARK, MARK));
+    let at = egui::pos2(middle.right() + 8.0, rect.center().y - galley.size().y / 2.0);
+    p.galley_with_override_text_color(at, galley, t.ink_strong);
+    if busy {
+        egui::Spinner::new().size(MARK).color(t.muted).paint_at(ui, middle);
+    } else if let Some(icon) = crate::icons::glyph(mark) {
+        egui::Image::new(icon).tint(ink).paint_at(ui, middle);
+    }
+    crate::widgets::paint_focus(ui, &resp, &t);
+    if busy { resp } else { resp.on_hover_cursor(egui::CursorIcon::PointingHand) }
+}
+
 /// Draws one icon square and returns its response, with the pointing hand over it while it can be
 /// clicked. While `busy` it shows a spinner instead of `mark` and senses only hover. The caller
 /// adds `widget_info` (name, role, state) and the hover text.

@@ -130,3 +130,16 @@ pub fn refresh_button(ui: &mut Ui, tip: &str, busy: bool) -> egui::Response {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !busy && ui.is_enabled(), tip));
     resp.on_hover_text(tip)
 }
+
+/// The refresh control with `text` beside its icon, for windows with room for it. While `busy`
+/// it shows a spinner and ignores clicks.
+pub fn labelled_refresh_button(ui: &mut Ui, text: &str, busy: bool) -> egui::Response {
+    let resp = crate::buttons::labelled(ui, "refresh-cw", text, busy);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, !busy && ui.is_enabled(), text));
+    resp
+}
+
+/// The width of [`labelled_refresh_button`] with `text`.
+pub fn labelled_refresh_width(ui: &Ui, text: &str) -> f32 {
+    crate::buttons::labelled_width(ui, text)
+}

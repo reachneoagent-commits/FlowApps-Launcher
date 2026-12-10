@@ -4677,6 +4677,19 @@ fn the_card_menu_rows_touch_and_its_rules_run_full_width() {
     assert!(rule.2 - version.bottom() > 4.0 && pin.top() - rule.2 > 4.0, "the rule has room each side: {rule:?}");
 }
 
+/// The refresh button spells out what it does where there is room, and is the icon alone where
+/// there isn't. Either way it keeps one name.
+#[test]
+fn the_check_button_is_labelled_only_in_wide_windows() {
+    let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    for (width, labelled) in [(1440.0, true), (700.0, false)] {
+        h.set_size(egui::vec2(width, 800.0));
+        h.run_steps(8);
+        let button = h.get_by_role_and_label(egui::accesskit::Role::Button, "Check for updates").rect();
+        assert_eq!(button.width() > button.height() * 2.0, labelled, "{width}: {button:?}");
+    }
+}
+
 #[test]
 fn card_sort_shows_without_origin_tabs_and_table_sort_is_in_the_headers() {
     for view in [ViewMode::Grid, ViewMode::Table] {
