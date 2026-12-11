@@ -224,6 +224,24 @@ fn repo_row(ui: &mut Ui, repo: &'static Repo, state: &RepoState, actions: &mut V
             widgets::hud_link(ui, "Details", url);
         }
     });
+    if let (Step::Update { failed: true }, Some(failure)) = (step, &state.failure) {
+        ui.add_space(2.0);
+        for line in &failure.lines {
+            ui.label(RichText::new(line).color(t.muted).small());
+        }
+        if !failure.tests.is_empty() {
+            ui.add_space(2.0);
+            ui.horizontal_wrapped(|ui| {
+                if widgets::button(ui, "Skip and update", Kind::Secondary, 0.0)
+                    .on_hover_text("Skip these tests for this update only. The next update runs them again.")
+                    .clicked()
+                {
+                    actions.push(Action::SkipAndUpdate { repo: repo.repo, tests: failure.tests.clone() });
+                }
+                ui.label(RichText::new("Skips the failing tests for this update only.").color(t.muted).small());
+            });
+        }
+    }
     if confirming {
         let needs_version = matches!(repo.release, Some(Release::WorkflowWithVersion { .. }));
         ui.add_space(4.0);

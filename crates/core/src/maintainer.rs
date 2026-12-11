@@ -199,7 +199,72 @@ pub struct RepoState {
     /// When the newest release was published (RFC 3339). A failed run older than this is history:
     /// the app was published some other way since.
     pub published_at: Option<String>,
+    /// Why the last update stopped, from the open `upstream-failure` issue.
+    pub failure: Option<Failure>,
     pub error: Option<String>,
+}
+
+/// Why an update stopped, as the update run wrote it.
+#[derive(Clone, Debug, PartialEq, Eq, Default)]
+pub struct Failure {
+    /// The short explanation, one line each.
+    pub lines: Vec<String>,
+    /// The tests that failed, by name; empty when the code didn't build.
+    pub tests: Vec<String>,
+}
+
+/// A test name the update run can skip: letters, digits, `_` and `::` only.
+pub fn valid_test_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 200 && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+}
+
+/// The newest `upstream-failure` issue from `GET /repos/{repo}/issues`.
+pub fn parse_failure(text: &str) -> Option<Failure> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    let issue = v.as_array()?.iter().find(|i| i.get("pull_request").is_none())?;
+    let body = str_field(issue, "body")?;
+    let mut out = Failure::default();
+    for line in body.lines() {
+        let line = line.trim();
+        if let Some(json) = line.strip_prefix("<!--flowapps-failure ").and_then(|l| l.strip_suffix("-->")) {
+            if let Ok(m) = serde_json::from_str::<Value>(json.trim()) {
+                out.tests = m
+                    .get("tests")
+                    .and_then(Value::as_array)
+                    .map(|t| t.iter().filter_map(Value::as_str).filter(|n| valid_test_name(n)).take(50).map(String::from).collect())
+                    .unwrap_or_default();
+            }
+        } else if !line.is_empty() && !line.starts_with("Run:") {
+            out.lines.push(clean(&line.replace('`', ""), 200));
+        }
+    }
+    out.lines.truncate(12);
+    (!out.lines.is_empty()).then_some(out)
+}
+
+/// The body of `PUT /repos/{repo}/contents/rebrand/upstream.json` that lists `tests` as skipped for
+/// the next update, from the file's current `GET` answer. The update run clears the list once it ships.
+pub fn skip_update_body(contents: &str, tests: &[String], branch: &str) -> Option<String> {
+    use base64::Engine;
+    let engine = base64::engine::general_purpose::STANDARD;
+    let v: Value = serde_json::from_str(contents).ok()?;
+    let sha = str_field(&v, "sha")?;
+    let raw: String = str_field(&v, "content")?.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut config: Value = serde_json::from_slice(&engine.decode(raw).ok()?).ok()?;
+    if tests.is_empty() || !tests.iter().all(|t| valid_test_name(t)) {
+        return None;
+    }
+    config.as_object_mut()?.insert("skip".into(), Value::from(tests.to_vec()));
+    let text = serde_json::to_string_pretty(&config).ok()? + "\n";
+    Some(
+        serde_json::json!({
+            "message": "ci: skip the failing tests for the next upstream update (chosen in the launcher)",
+            "content": engine.encode(text),
+            "sha": sha,
+            "branch": branch,
+        })
+        .to_string(),
+    )
 }
 
 /// Everything the Maintainer section draws.
@@ -227,6 +292,8 @@ pub enum Action {
     CheckAll,
     /// Run one repository's upstream prepare.
     Prepare(&'static str),
+    /// Skip these failing tests for the next update only, then run the update.
+    SkipAndUpdate { repo: &'static str, tests: Vec<String> },
     /// Run one repository's release workflow, with the version where it asks for one.
     Release {
         repo: &'static str,
@@ -480,6 +547,28 @@ mod tests {
         state.release_run = run(Some("failure"), "3");
         state.published_at = Some("4".into());
         assert_eq!(next_step(repo, &state), Step::Check(Standing::UpToDate), "a failed publish that was redone by hand is history");
+    }
+
+    #[test]
+    fn a_failure_notice_names_the_tests_and_a_skip_is_one_commit() {
+        let issue = serde_json::json!([{ "body": "2 tests failed after the update was merged:\n- `a::b`: oops\n- `c`\n\nRun: https://github.com/o/r/actions/runs/1\n\n<!--flowapps-failure {\"tests\": [\"a::b\", \"c\", \"bad name; rm\"], \"built\": true}-->\n" }]).to_string();
+        let f = parse_failure(&issue).unwrap();
+        assert_eq!(f.tests, ["a::b", "c"], "a name that isn't a plain test name is dropped");
+        assert_eq!(f.lines.len(), 3);
+        assert!(f.lines.iter().all(|l| !l.contains("Run:") && !l.contains("flowapps")));
+        assert!(parse_failure(r#"[{"pull_request":{},"body":"x"}]"#).is_none());
+        use base64::Engine;
+        let engine = base64::engine::general_purpose::STANDARD;
+        let file = serde_json::json!({ "sha": "abc", "content": engine.encode("{\n  \"repo\": \"o/r\"\n}\n") }).to_string();
+        let body: Value = serde_json::from_str(&skip_update_body(&file, &f.tests, "main").unwrap()).unwrap();
+        assert_eq!(body["sha"], "abc");
+        assert_eq!(body["branch"], "main");
+        let written = String::from_utf8(engine.decode(body["content"].as_str().unwrap()).unwrap()).unwrap();
+        let config: Value = serde_json::from_str(&written).unwrap();
+        assert_eq!(config["skip"], serde_json::json!(["a::b", "c"]));
+        assert_eq!(config["repo"], "o/r");
+        assert!(skip_update_body(&file, &["x y".to_string()], "main").is_none());
+        assert!(skip_update_body(&file, &[], "main").is_none());
     }
 
     #[test]

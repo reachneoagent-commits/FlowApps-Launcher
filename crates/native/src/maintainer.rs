@@ -218,6 +218,7 @@ impl m::Maintainer for NativeMaintainer {
                 }
             }
             Action::Prepare(repo) => dispatch_named(&shared, repo, Workflow::Prepare, None),
+            Action::SkipAndUpdate { repo, tests } => skip_and_update(&shared, repo, tests),
             Action::Release { repo, version } => dispatch_named(&shared, repo, Workflow::Release, version),
         }
     }
@@ -249,6 +250,14 @@ fn api(shared: &Shared, token: &str, method: &str, path: &str, body: Option<Stri
     let url = format!("{API}{path}");
     let auth = format!("Bearer {token}");
     let resp = match (method, body) {
+        ("PUT", Some(body)) => shared
+            .agent
+            .put(&url)
+            .header("Authorization", &auth)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .content_type("application/json")
+            .send(body),
         ("POST", Some(body)) => shared
             .agent
             .post(&url)
@@ -506,6 +515,7 @@ fn load_repo(shared: &Shared, token: &str, repo: &m::Repo) -> RepoState {
         state.issue = get(format!("/repos/{r}/issues?labels=upstream-update&state=open&per_page=5")).and_then(|b| m::parse_issue(&b));
     }
     if repo.prepare.is_some() {
+        state.failure = get(format!("/repos/{r}/issues?labels=upstream-failure&state=open&per_page=3")).and_then(|b| m::parse_failure(&b));
         state.sync_pr = get(format!("/repos/{r}/pulls?state=open&per_page=50")).and_then(|b| m::parse_sync_pr(&b));
     }
     let latest = |file: Option<&str>| {
@@ -523,6 +533,42 @@ fn load_repo(shared: &Shared, token: &str, repo: &m::Repo) -> RepoState {
         state.published_at = get(format!("/repos/{r}/releases/latest")).and_then(|b| m::parse_published(&b));
     }
     state
+}
+
+/// Lists the failing tests as skipped in the repository's `rebrand/upstream.json`, for the next
+/// update only, then runs that update.
+fn skip_and_update(shared: &Arc<Shared>, repo: &'static str, tests: Vec<String>) {
+    let Some(index) = REPOS.iter().position(|r| r.repo == repo) else { return };
+    let Some(r) = REPOS.get(index) else { return };
+    let (session, branch) = {
+        let s = shared.lock();
+        if s.token.is_none() || !matches!(s.view.account, Account::SignedIn { can_write: true, .. }) {
+            return;
+        }
+        (s.session, s.view.repos.get(index).and_then(|st| st.default_branch.clone()).unwrap_or_else(|| "main".into()))
+    };
+    let shared = shared.clone();
+    spawn(move || {
+        let Some(token) = shared.token(session) else { return };
+        let path = format!("/repos/{repo}/contents/rebrand/upstream.json");
+        let say_err = |what: &str, status: u16, body: &str| shared.say(format!("{}: {what}: {}", r.name, github_message(status, body)), true);
+        let current = match api(&shared, &token, "GET", &format!("{path}?ref={branch}"), None) {
+            Ok((200, body)) => body,
+            Ok((status, body)) => return say_err("couldn't read the update settings", status, &body),
+            Err(e) => return shared.say(format!("{}: {e}", r.name), true),
+        };
+        let Some(body) = m::skip_update_body(&current, &tests, &branch) else {
+            return shared.say(format!("{}: couldn't prepare the skip list.", r.name), true);
+        };
+        match api(&shared, &token, "PUT", &path, Some(body)) {
+            Ok((200 | 201, _)) => {}
+            Ok((401, _)) => return drop_token(&shared, session),
+            Ok((status, body)) => return say_err("couldn't save the skip list", status, &body),
+            Err(e) => return shared.say(format!("{}: {e}", r.name), true),
+        }
+        shared.say(format!("{}: skipping {} test(s) for this update only.", r.name, tests.len()), false);
+        dispatch_named(&shared, repo, Workflow::Prepare, None);
+    });
 }
 
 #[derive(Clone, Copy)]
