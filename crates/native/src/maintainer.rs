@@ -519,6 +519,9 @@ fn load_repo(shared: &Shared, token: &str, repo: &m::Repo) -> RepoState {
         Some(Release::Tag) => Some("release.yml"),
         None => None,
     });
+    if repo.release.is_some() {
+        state.published_at = get(format!("/repos/{r}/releases/latest")).and_then(|b| m::parse_published(&b));
+    }
     state
 }
 

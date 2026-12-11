@@ -93,7 +93,8 @@ pub const REPOS: &[Repo] = &[
         name: "Writeflow",
         repo: "reachneoagent-commits/writeflow",
         check: CHECK,
-        prepare: PREPARE,
+        // Its notice lists reference pattern lists that a person reads; its main upstream is merged by running "Upstream prepare" in Actions.
+        prepare: None,
         release: Some(Release::WorkflowWithVersion { file: "release-app.yml", input: "version" }),
     },
     Repo {
@@ -195,6 +196,9 @@ pub struct RepoState {
     pub check_run: Option<Run>,
     pub prepare_run: Option<Run>,
     pub release_run: Option<Run>,
+    /// When the newest release was published (RFC 3339). A failed run older than this is history:
+    /// the app was published some other way since.
+    pub published_at: Option<String>,
     pub error: Option<String>,
 }
 
@@ -277,13 +281,14 @@ pub fn next_step(repo: &Repo, state: &RepoState) -> Step {
     if is(&state.check_run, RunState::Running) {
         return Step::Checking;
     }
-    if is(&state.release_run, RunState::Failed) && when(&state.release_run) >= when(&state.prepare_run) {
+    let current = |run: &Option<Run>| state.published_at.as_ref().is_none_or(|p| *p <= when(run));
+    if is(&state.release_run, RunState::Failed) && current(&state.release_run) && when(&state.release_run) >= when(&state.prepare_run) {
         return Step::Release;
     }
     let updated = is(&state.prepare_run, RunState::Succeeded) && when(&state.prepare_run) > when(&state.check_run);
     if state.issue.is_some() && !updated {
         return if repo.prepare.is_some() {
-            Step::Update { failed: is(&state.prepare_run, RunState::Failed) }
+            Step::Update { failed: is(&state.prepare_run, RunState::Failed) && current(&state.prepare_run) }
         } else {
             Step::Check(Standing::ByHand)
         };
@@ -394,6 +399,12 @@ pub fn parse_latest_run(text: &str) -> Option<Run> {
     })
 }
 
+/// `published_at` from `GET /repos/{repo}/releases/latest`.
+pub fn parse_published(text: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    str_field(&v, "published_at").map(|d| clean(&d, 40))
+}
+
 /// The first open issue (not pull request) from `GET /repos/{repo}/issues`.
 pub fn parse_issue(text: &str) -> Option<Link> {
     let v: Value = serde_json::from_str(text).ok()?;
@@ -461,8 +472,14 @@ mod tests {
         state.release_run = None;
         state.prepare_run = run(Some("failure"), "4");
         assert_eq!(next_step(repo, &state), Step::Update { failed: true });
+        state.published_at = Some("5".into());
+        assert_eq!(next_step(repo, &state), Step::Update { failed: false }, "a failure older than the newest release is history");
+        state.published_at = None;
         state.issue = None;
         assert_eq!(next_step(repo, &state), Step::Check(Standing::UpToDate), "an old failure with nothing pending is not shown");
+        state.release_run = run(Some("failure"), "3");
+        state.published_at = Some("4".into());
+        assert_eq!(next_step(repo, &state), Step::Check(Standing::UpToDate), "a failed publish that was redone by hand is history");
     }
 
     #[test]
