@@ -277,6 +277,10 @@ pub struct View {
     pub repos: Vec<RepoState>,
     /// The last thing that happened, and whether it was a failure.
     pub message: Option<(String, bool)>,
+    /// The NVIDIA model saved for updates (the `NIM_MODEL` variable), if one was chosen.
+    pub nim_model: Option<String>,
+    /// The NVIDIA models that can be chosen, once loaded.
+    pub nim_models: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -294,6 +298,8 @@ pub enum Action {
     CheckAll,
     /// Run one repository's upstream prepare.
     Prepare(&'static str),
+    /// Save this NVIDIA model for every app's updates; `None` goes back to automatic.
+    SetModel(Option<String>),
     /// Run the update again with this AI fixing what it finds.
     Fix {
         repo: &'static str,
@@ -311,6 +317,44 @@ pub enum Action {
         repo: &'static str,
         version: Option<String>,
     },
+}
+
+/// The models NVIDIA lists that can chat and call tools, sorted. Embedding, safety and the like are left out.
+pub fn parse_models(body: &str) -> Vec<String> {
+    const NOT: [&str; 14] = [
+        "embed",
+        "safety",
+        "guard",
+        "clip",
+        "detector",
+        "pii",
+        "translate",
+        "retriev",
+        "topic-control",
+        "decider",
+        "calibration",
+        "cosmos",
+        "vlm",
+        "starcoder",
+    ];
+    let Ok(v) = serde_json::from_str::<Value>(body) else { return Vec::new() };
+    let mut ids: Vec<String> = v
+        .get("data")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.get("id").and_then(Value::as_str))
+        .filter(|id| valid_model(id) && !NOT.iter().any(|n| id.contains(n)))
+        .map(str::to_string)
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// A model name as NVIDIA writes it, `maker/name`: safe to hand to the update workflow.
+pub fn valid_model(id: &str) -> bool {
+    (3..=80).contains(&id.len()) && id.contains('/') && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/'))
 }
 
 /// The AI that fixes conflicts and failures in an update. The workflow reads it as its `fixer` input.
@@ -683,6 +727,13 @@ mod tests {
     fn fixer_inputs_are_what_the_workflow_accepts() {
         assert_eq!(Fixer::Nvidia.input(), "nvidia");
         assert_eq!(dispatch_body("main", &[("fixer", Fixer::Claude.input())]), r#"{"inputs":{"fixer":"claude"},"ref":"main"}"#);
+    }
+
+    #[test]
+    fn model_lists_keep_only_chat_models() {
+        let body = r#"{"data":[{"id":"nvidia/nv-embedqa-mistral-7b-v2"},{"id":"moonshotai/kimi-k3.1-pro"},{"id":"bad id"},{"id":"nvidia/nemotron-3.5-content-safety"},{"id":"z-ai/glm-5.3-flash"}]}"#;
+        assert_eq!(parse_models(body), vec!["moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash"]);
+        assert!(!valid_model("x; rm -rf"));
     }
 
     #[test]

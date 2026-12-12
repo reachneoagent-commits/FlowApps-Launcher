@@ -140,6 +140,8 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
                 }
             });
             ui.add_space(4.0);
+            model_picker(ui, view, actions);
+            ui.add_space(4.0);
             ui.label(RichText::new("Update brings in the original project's changes, tests them and publishes. It also runs weekly.").color(t.muted));
             ui.add_space(4.0);
             for (repo, state) in REPOS.iter().zip(&view.repos) {
@@ -148,6 +150,51 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
             }
         }
     }
+}
+
+/// The NVIDIA model that fixes updates: pick one from NVIDIA's list and save it for every app.
+fn model_picker(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
+    const AUTO: &str = "Automatic (recommended)";
+    let id = egui::Id::new("maintainer-nim-pick");
+    let saved = view.nim_model.clone();
+    // What was chosen but not saved yet; until then the saved model shows (it loads after sign-in).
+    let edited: Option<Option<String>> = ui.data(|d| d.get_temp(id));
+    let mut pick: Option<String> = edited.unwrap_or_else(|| saved.clone());
+    ui.horizontal_wrapped(|ui| {
+        ui.label("NVIDIA model");
+        let shown = pick.clone().unwrap_or_else(|| AUTO.to_string());
+        egui::ComboBox::from_id_salt("maintainer-nim-model").selected_text(shown).width(260.0).show_ui(ui, |ui| {
+            ui.selectable_value(&mut pick, None, AUTO);
+            for m in &view.nim_models {
+                ui.selectable_value(&mut pick, Some(m.clone()), m);
+            }
+            // A saved model NVIDIA no longer lists stays selectable so it isn't lost silently.
+            if let Some(s) = saved.as_ref().filter(|s| !view.nim_models.contains(s)) {
+                ui.selectable_value(&mut pick, Some(s.clone()), s);
+            }
+        });
+        let changed = pick != saved;
+        if ui
+            .add_enabled_ui(changed, |ui| widgets::button(ui, "Save", Kind::Primary, 0.0))
+            .inner
+            .on_hover_text("Use this model for every app's updates")
+            .clicked()
+        {
+            actions.push(Action::SetModel(pick.clone()));
+        }
+    });
+    ui.data_mut(|d| {
+        if pick == saved {
+            d.remove::<Option<Option<String>>>(id);
+        } else {
+            d.insert_temp(id, Some(pick));
+        }
+    });
+    ui.label(
+        RichText::new("Automatic tries NVIDIA's best coding models in turn. A model you pick is used on its own.")
+            .color(ui.visuals().weak_text_color())
+            .small(),
+    );
 }
 
 /// The line beside a repository's button: where it stands, and a page with the details.

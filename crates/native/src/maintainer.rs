@@ -191,7 +191,7 @@ impl m::Maintainer for NativeMaintainer {
                     let mut s = shared.lock();
                     s.session += 1;
                     s.token = None;
-                    s.view = View { account: Account::SignedOut, repos: vec![RepoState::default(); REPOS.len()], message: None };
+                    s.view = View { account: Account::SignedOut, repos: vec![RepoState::default(); REPOS.len()], message: None, ..View::default() };
                 }
                 spawn(move || {
                     if let Err(e) = keychain::delete() {
@@ -220,6 +220,7 @@ impl m::Maintainer for NativeMaintainer {
                 }
             }
             Action::Prepare(repo) => dispatch_named(&shared, repo, Workflow::Prepare(None), None),
+            Action::SetModel(model) => set_model(&shared, model),
             Action::Fix { repo, fixer } => dispatch_named(&shared, repo, Workflow::Prepare(Some(fixer)), None),
             Action::FixAll(fixer) => {
                 let failed: Vec<&'static str> = {
@@ -278,6 +279,21 @@ fn api(shared: &Shared, token: &str, method: &str, path: &str, body: Option<Stri
             .header("X-GitHub-Api-Version", "2022-11-28")
             .content_type("application/json")
             .send(body),
+        ("PATCH", Some(body)) => shared
+            .agent
+            .patch(&url)
+            .header("Authorization", &auth)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .content_type("application/json")
+            .send(body),
+        ("DELETE", None) => shared
+            .agent
+            .delete(&url)
+            .header("Authorization", &auth)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .call(),
         ("POST", Some(body)) => shared
             .agent
             .post(&url)
@@ -323,6 +339,7 @@ fn drop_token(shared: &Shared, session: u64) {
             account: Account::SignedOut,
             repos: vec![RepoState::default(); REPOS.len()],
             message: Some(("GitHub no longer accepts this sign-in. Sign in again.".into(), true)),
+            ..View::default()
         };
     }
     if let Err(e) = keychain::delete() {
@@ -489,6 +506,80 @@ fn refresh_all(shared: &Arc<Shared>, session: u64) {
     for i in 0..REPOS.len() {
         refresh_one(shared, session, i, Duration::ZERO);
     }
+    load_models(shared, session);
+}
+
+const NIM_MODELS: &str = "https://integrate.api.nvidia.com/v1/models";
+
+/// Reads the saved NVIDIA model and the list NVIDIA offers (a public page, no key).
+fn load_models(shared: &Arc<Shared>, session: u64) {
+    let shared = shared.clone();
+    spawn(move || {
+        let Some(token) = shared.token(session) else { return };
+        let saved = match api(&shared, &token, "GET", &format!("/repos/{ACCESS_REPO}/actions/variables/NIM_MODEL"), None) {
+            Ok((200, body)) => serde_json::from_str::<serde_json::Value>(&body)
+                .ok()
+                .and_then(|v| v.get("value").and_then(|x| x.as_str()).map(str::to_string))
+                .filter(|v| m::valid_model(v)),
+            _ => None,
+        };
+        let models = shared.agent.get(NIM_MODELS).call().ok().and_then(|mut r| read(&mut r).ok()).map(|b| m::parse_models(&b)).unwrap_or_default();
+        let mut s = shared.lock();
+        if s.session == session {
+            s.view.nim_model = saved;
+            if !models.is_empty() {
+                s.view.nim_models = models;
+            }
+        }
+    });
+}
+
+/// Saves the NVIDIA model as the `NIM_MODEL` variable on every app that updates itself, or clears it.
+fn set_model(shared: &Arc<Shared>, model: Option<String>) {
+    if model.as_deref().is_some_and(|v| !m::valid_model(v)) {
+        return;
+    }
+    let session = {
+        let s = shared.lock();
+        if s.token.is_none() || !matches!(s.view.account, Account::SignedIn { can_write: true, .. }) {
+            return;
+        }
+        s.session
+    };
+    let shared = shared.clone();
+    spawn(move || {
+        let Some(token) = shared.token(session) else { return };
+        let mut failed = Vec::new();
+        for r in REPOS.iter().filter(|r| r.prepare.is_some()) {
+            let base = format!("/repos/{}/actions/variables", r.repo);
+            let ok = match &model {
+                Some(value) => {
+                    let body = serde_json::json!({ "name": "NIM_MODEL", "value": value }).to_string();
+                    match api(&shared, &token, "POST", &base, Some(body.clone())) {
+                        Ok((201, _)) => true,
+                        Ok((409 | 422, _)) => matches!(api(&shared, &token, "PATCH", &format!("{base}/NIM_MODEL"), Some(body)), Ok((204, _))),
+                        _ => false,
+                    }
+                }
+                None => matches!(api(&shared, &token, "DELETE", &format!("{base}/NIM_MODEL"), None), Ok((204 | 404, _))),
+            };
+            if !ok {
+                failed.push(r.name);
+            }
+        }
+        if failed.is_empty() {
+            shared.lock().view.nim_model = model.clone();
+            shared.say(
+                match &model {
+                    Some(v) => format!("Updates will use {v}."),
+                    None => "Updates will pick the NVIDIA model automatically.".to_string(),
+                },
+                false,
+            );
+        } else {
+            shared.say(format!("Couldn't save the model for: {}.", failed.join(", ")), true);
+        }
+    });
 }
 
 fn refresh_one(shared: &Arc<Shared>, session: u64, index: usize, after: Duration) {
