@@ -162,7 +162,13 @@ fn status<'a>(t: &Tokens, step: Step, state: &'a RepoState) -> (String, egui::Co
     let checked = state.check_run.as_ref().and_then(|r| r.created_at.get(..10)).map(|d| format!(" · checked {d}")).unwrap_or_default();
     match step {
         Step::Checking => ("Looking for new changes…".into(), t.warn, run(&state.check_run)),
-        Step::Updating => ("Merging and testing. This can take an hour or more.".into(), t.warn, run(&state.prepare_run)),
+        Step::Updating => {
+            let ai = match state.prepare_run.as_ref().map(|r| r.title.as_str()) {
+                Some(title) if title.contains("(claude)") => "Claude fixes anything that fails",
+                _ => "NVIDIA fixes anything that fails",
+            };
+            (format!("Merging and testing; {ai}. This can take an hour or more."), t.warn, run(&state.prepare_run))
+        }
         Step::Publishing => ("Building the new release…".into(), t.warn, run(&state.release_run)),
         Step::Update { failed: false } => (format!("{} to bring in", changes()), t.warn, issue),
         Step::Update { failed: true } => {

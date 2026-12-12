@@ -155,6 +155,8 @@ pub struct Run {
     pub url: String,
     /// RFC 3339.
     pub created_at: String,
+    /// The run's title; an update names the AI that fixes it, e.g. `Upstream prepare (nvidia)`.
+    pub title: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -496,6 +498,7 @@ pub fn parse_latest_run(text: &str) -> Option<Run> {
         conclusion: str_field(run, "conclusion").map(|c| clean(&c, 30)),
         url: github_page(str_field(run, "html_url"))?,
         created_at: clean(&str_field(run, "created_at").unwrap_or_default(), 40),
+        title: clean(&str_field(run, "display_title").unwrap_or_default(), 80),
     })
 }
 
@@ -554,6 +557,7 @@ mod tests {
                 conclusion: conclusion.map(Into::into),
                 url: "https://github.com/o/r".into(),
                 created_at: at.into(),
+                title: String::new(),
             })
         };
         let mut state = RepoState { loaded: true, check_run: run(Some("success"), "1"), ..RepoState::default() };
