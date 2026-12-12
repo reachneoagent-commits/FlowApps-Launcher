@@ -8,7 +8,9 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use flowapps_launcher_core::maintainer::{self as m, ACCESS_REPO, Account, Action, CLIENT_ID, REPOS, Release, RepoState, SCOPE, TokenPoll, View};
+use flowapps_launcher_core::maintainer::{
+    self as m, ACCESS_REPO, Account, Action, CLIENT_ID, Fixer, REPOS, Release, RepoState, SCOPE, Step, TokenPoll, View,
+};
 
 const API: &str = "https://api.github.com";
 const USER_AGENT: &str = concat!("FlowAppsLauncher/", env!("CARGO_PKG_VERSION"));
@@ -217,7 +219,25 @@ impl m::Maintainer for NativeMaintainer {
                     dispatch_named(&shared, r.repo, Workflow::Check, None);
                 }
             }
-            Action::Prepare(repo) => dispatch_named(&shared, repo, Workflow::Prepare, None),
+            Action::Prepare(repo) => dispatch_named(&shared, repo, Workflow::Prepare(None), None),
+            Action::Fix { repo, fixer } => dispatch_named(&shared, repo, Workflow::Prepare(Some(fixer)), None),
+            Action::FixAll(fixer) => {
+                let failed: Vec<&'static str> = {
+                    let s = shared.lock();
+                    REPOS
+                        .iter()
+                        .zip(&s.view.repos)
+                        .filter(|(r, st)| r.prepare.is_some() && matches!(m::next_step(r, st), Step::Update { failed: true }))
+                        .map(|(r, _)| r.repo)
+                        .collect()
+                };
+                if failed.is_empty() {
+                    shared.say("No app needs fixing right now.", false);
+                }
+                for repo in failed {
+                    dispatch_named(&shared, repo, Workflow::Prepare(Some(fixer)), None);
+                }
+            }
             Action::SkipAndUpdate { repo, tests } => skip_and_update(&shared, repo, tests),
             Action::Release { repo, version } => dispatch_named(&shared, repo, Workflow::Release, version),
         }
@@ -567,14 +587,14 @@ fn skip_and_update(shared: &Arc<Shared>, repo: &'static str, tests: Vec<String>)
             Err(e) => return shared.say(format!("{}: {e}", r.name), true),
         }
         shared.say(format!("{}: skipping {} test(s) for this update only.", r.name, tests.len()), false);
-        dispatch_named(&shared, repo, Workflow::Prepare, None);
+        dispatch_named(&shared, repo, Workflow::Prepare(None), None);
     });
 }
 
 #[derive(Clone, Copy)]
 enum Workflow {
     Check,
-    Prepare,
+    Prepare(Option<Fixer>),
     Release,
 }
 
@@ -584,7 +604,7 @@ fn dispatch_named(shared: &Arc<Shared>, repo: &'static str, which: Workflow, ver
     let Some(r) = REPOS.get(index) else { return };
     let (file, input, label) = match which {
         Workflow::Check => (r.check, None, "Upstream check"),
-        Workflow::Prepare => (r.prepare, None, "Upstream prepare"),
+        Workflow::Prepare(_) => (r.prepare, None, "Upstream prepare"),
         Workflow::Release => match r.release {
             Some(Release::Workflow(file)) => (Some(file), None, "Release"),
             Some(Release::WorkflowWithVersion { file, input }) => (Some(file), Some(input), "Release"),
@@ -618,10 +638,13 @@ fn dispatch_named(shared: &Arc<Shared>, repo: &'static str, which: Workflow, ver
                 Err(e) => return shared.say(format!("{} {label}: {e}", r.name), true),
             },
         };
-        let inputs: Vec<(&str, &str)> = match (input, version.as_deref()) {
+        let mut inputs: Vec<(&str, &str)> = match (input, version.as_deref()) {
             (Some(name), Some(v)) => vec![(name, v)],
             _ => Vec::new(),
         };
+        if let Workflow::Prepare(Some(fixer)) = which {
+            inputs.push(("fixer", fixer.input()));
+        }
         let body = m::dispatch_body(&branch, &inputs);
         match api(&shared, &token, "POST", &format!("/repos/{repo}/actions/workflows/{file}/dispatches"), Some(body)) {
             Ok((204 | 200, _)) => {

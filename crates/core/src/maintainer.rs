@@ -292,13 +292,46 @@ pub enum Action {
     CheckAll,
     /// Run one repository's upstream prepare.
     Prepare(&'static str),
+    /// Run the update again with this AI fixing what it finds.
+    Fix {
+        repo: &'static str,
+        fixer: Fixer,
+    },
+    /// Run the update again for every app whose last try failed, with this AI.
+    FixAll(Fixer),
     /// Skip these failing tests for the next update only, then run the update.
-    SkipAndUpdate { repo: &'static str, tests: Vec<String> },
+    SkipAndUpdate {
+        repo: &'static str,
+        tests: Vec<String>,
+    },
     /// Run one repository's release workflow, with the version where it asks for one.
     Release {
         repo: &'static str,
         version: Option<String>,
     },
+}
+
+/// The AI that fixes conflicts and failures in an update. The workflow reads it as its `fixer` input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fixer {
+    Nvidia,
+    Claude,
+}
+
+impl Fixer {
+    pub fn input(self) -> &'static str {
+        match self {
+            Fixer::Nvidia => "nvidia",
+            Fixer::Claude => "claude",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Fixer::Nvidia => "NVIDIA",
+            Fixer::Claude => "Claude",
+        }
+    }
 }
 
 /// The Maintainer service a desktop host offers. Quick to call: work happens on other threads.
@@ -640,6 +673,12 @@ mod tests {
         let pulls = r#"[{"title":"other","html_url":"https://github.com/o/r/pull/1","head":{"ref":"feature"}},
                         {"title":"chore: merge upstream","html_url":"https://github.com/o/r/pull/2","head":{"ref":"upstream-sync/2026-11-27"}}]"#;
         assert_eq!(parse_sync_pr(pulls).unwrap().url, "https://github.com/o/r/pull/2");
+    }
+
+    #[test]
+    fn fixer_inputs_are_what_the_workflow_accepts() {
+        assert_eq!(Fixer::Nvidia.input(), "nvidia");
+        assert_eq!(dispatch_body("main", &[("fixer", Fixer::Claude.input())]), r#"{"inputs":{"fixer":"claude"},"ref":"main"}"#);
     }
 
     #[test]

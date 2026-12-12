@@ -1257,7 +1257,8 @@ impl LauncherUi {
         // card, installed or not (`compact_card_height`).
         let blurb_top = icon_rect.bottom().max(identity.min_rect().bottom()) + 12.0;
         let blurb_rect = Rect::from_min_size(egui::pos2(content.left(), blurb_top), vec2(content.width(), 36.0));
-        let mut description = ui.new_child(egui::UiBuilder::new().id_salt(("blurb", id)).max_rect(blurb_rect).layout(egui::Layout::top_down(egui::Align::Min)));
+        let mut description =
+            ui.new_child(egui::UiBuilder::new().id_salt(("blurb", id)).max_rect(blurb_rect).layout(egui::Layout::top_down(egui::Align::Min)));
         crate::card_parts::blurb(&mut description, tr_ctx(current(), app.id, app.tagline), t.muted, 2);
         let meta_top = rect.bottom() - 16.0 - crate::card_parts::card_action_h(ui) - 26.0;
         let meta_rect = Rect::from_min_size(egui::pos2(content.left(), meta_top), vec2(content.width(), 18.0));

@@ -7,7 +7,7 @@
 
 use egui::{RichText, Ui};
 use flowapps_launcher_core::maintainer::{
-    Account, Action, DEVICE_PAGE, REPOS, Release, Repo, RepoState, Run, RunState, Standing, Step, View, new_commits, next_step,
+    Account, Action, DEVICE_PAGE, Fixer, REPOS, Release, Repo, RepoState, Run, RunState, Standing, Step, View, new_commits, next_step,
 };
 
 use crate::app::Host;
@@ -120,6 +120,18 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
                 if widgets::button(ui, "Check all apps", Kind::Primary, 0.0).on_hover_text("Run every app's upstream check now").clicked() {
                     actions.push(Action::CheckAll);
                 }
+                if widgets::button(ui, "Fix all with NVIDIA", Kind::Secondary, 0.0)
+                    .on_hover_text("Run the update again for every app that failed, with NVIDIA fixing what fails")
+                    .clicked()
+                {
+                    actions.push(Action::FixAll(Fixer::Nvidia));
+                }
+                if widgets::button(ui, "Fix all with Claude", Kind::Secondary, 0.0)
+                    .on_hover_text("Run the update again for every app that failed, with Claude fixing what fails (uses your Claude plan)")
+                    .clicked()
+                {
+                    actions.push(Action::FixAll(Fixer::Claude));
+                }
                 if widgets::button(ui, "Refresh", Kind::Secondary, 0.0).clicked() {
                     actions.push(Action::Refresh);
                 }
@@ -224,12 +236,29 @@ fn repo_row(ui: &mut Ui, repo: &'static Repo, state: &RepoState, actions: &mut V
             widgets::hud_link(ui, "Details", url);
         }
     });
-    if let (Step::Update { failed: true }, Some(failure)) = (step, &state.failure) {
+    if matches!(step, Step::Update { failed: true }) {
         ui.add_space(2.0);
-        for line in &failure.lines {
-            ui.label(RichText::new(line).color(t.muted).small());
+        if let Some(failure) = &state.failure {
+            for line in &failure.lines {
+                ui.label(RichText::new(line).color(t.muted).small());
+            }
+            ui.add_space(2.0);
         }
-        if !failure.tests.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            if widgets::button(ui, "Fix with NVIDIA", Kind::Secondary, 0.0)
+                .on_hover_text("Run the update again and let NVIDIA fix what fails. Free.")
+                .clicked()
+            {
+                actions.push(Action::Fix { repo: repo.repo, fixer: Fixer::Nvidia });
+            }
+            if widgets::button(ui, "Fix with Claude", Kind::Secondary, 0.0)
+                .on_hover_text("Run the update again and let Claude fix what fails. Uses your Claude plan.")
+                .clicked()
+            {
+                actions.push(Action::Fix { repo: repo.repo, fixer: Fixer::Claude });
+            }
+        });
+        if let Some(failure) = state.failure.as_ref().filter(|f| !f.tests.is_empty()) {
             ui.add_space(2.0);
             ui.horizontal_wrapped(|ui| {
                 if widgets::button(ui, "Skip and update", Kind::Secondary, 0.0)
