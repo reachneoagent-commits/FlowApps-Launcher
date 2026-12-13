@@ -152,26 +152,49 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
     }
 }
 
-/// The NVIDIA model that fixes updates: pick one from NVIDIA's list and save it for every app.
+/// A model picked in the list but not saved yet.
+#[derive(Clone)]
+struct Pending(Option<String>);
+
+/// The NVIDIA model that fixes updates: pick one from NVIDIA's list (with a search box) and save it
+/// for every app.
 fn model_picker(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
     const AUTO: &str = "Automatic (recommended)";
     let id = egui::Id::new("maintainer-nim-pick");
+    let query_id = egui::Id::new("maintainer-nim-search");
     let saved = view.nim_model.clone();
-    // What was chosen but not saved yet; until then the saved model shows (it loads after sign-in).
-    let edited: Option<Option<String>> = ui.data(|d| d.get_temp(id));
-    let mut pick: Option<String> = edited.unwrap_or_else(|| saved.clone());
+    // Until something is picked, the saved model shows (it loads after sign-in).
+    let pending: Option<Pending> = ui.data(|d| d.get_temp(id));
+    let mut pick: Option<String> = pending.map(|p| p.0).unwrap_or_else(|| saved.clone());
     ui.horizontal_wrapped(|ui| {
         ui.label("NVIDIA model");
         let shown = pick.clone().unwrap_or_else(|| AUTO.to_string());
-        egui::ComboBox::from_id_salt("maintainer-nim-model").selected_text(shown).width(260.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut pick, None, AUTO);
-            for m in &view.nim_models {
-                ui.selectable_value(&mut pick, Some(m.clone()), m);
+        egui::ComboBox::from_id_salt("maintainer-nim-model").selected_text(shown).width(280.0).show_ui(ui, |ui| {
+            let mut query: String = ui.data(|d| d.get_temp(query_id)).unwrap_or_default();
+            let search = ui.add(egui::TextEdit::singleline(&mut query).hint_text("Search models").desired_width(260.0));
+            if !search.has_focus() && query.is_empty() {
+                search.request_focus();
             }
-            // A saved model NVIDIA no longer lists stays selectable so it isn't lost silently.
-            if let Some(s) = saved.as_ref().filter(|s| !view.nim_models.contains(s)) {
-                ui.selectable_value(&mut pick, Some(s.clone()), s);
-            }
+            ui.data_mut(|d| d.insert_temp(query_id, query.clone()));
+            let needle = query.trim().to_lowercase();
+            egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                if needle.is_empty() {
+                    ui.selectable_value(&mut pick, None, AUTO);
+                }
+                // A saved model NVIDIA no longer lists stays selectable so it isn't lost silently.
+                let mut names: Vec<&String> = view.nim_models.iter().collect();
+                if let Some(s) = saved.as_ref().filter(|s| !view.nim_models.contains(s)) {
+                    names.push(s);
+                }
+                let mut shown_any = needle.is_empty();
+                for m in names.into_iter().filter(|m| m.to_lowercase().contains(&needle)) {
+                    shown_any = true;
+                    ui.selectable_value(&mut pick, Some(m.clone()), m);
+                }
+                if !shown_any {
+                    ui.label(RichText::new("No model matches.").weak());
+                }
+            });
         });
         let changed = pick != saved;
         if ui
@@ -185,9 +208,9 @@ fn model_picker(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
     });
     ui.data_mut(|d| {
         if pick == saved {
-            d.remove::<Option<Option<String>>>(id);
+            d.remove::<Pending>(id);
         } else {
-            d.insert_temp(id, Some(pick));
+            d.insert_temp(id, Pending(pick));
         }
     });
     ui.label(
