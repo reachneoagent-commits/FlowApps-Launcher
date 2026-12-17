@@ -1269,11 +1269,6 @@
     },
     {
       "file": "crates/ui-egui/src/views.rs",
-      "find": "crate::icons::artcraft_logo(t.dark))",
-      "replace": "crate::icons::flowapps_logo(t.dark))"
-    },
-    {
-      "file": "crates/ui-egui/src/views.rs",
       "find": "Some(fmt(tl!(\"{latest} is out, but ArtCraft Launcher can't install it over this copy.\"), &[(\"latest\", &newer?)]))",
       "replace": "Some(fmt(tl!(\"{latest} is out, but FlowApps can't install it over this copy.\"), &[(\"latest\", &newer?)]))"
     },
@@ -2593,11 +2588,6 @@
       "replace": "pub const SCREENSHOTS_FALLBACK_BASE: &str = \"https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher\";"
     },
     {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": ".alt_text(tl!(\"ArtCraft\"))",
-      "replace": ".alt_text(tl!(\"FlowApps\"))"
-    },
-    {
       "file": "crates/ui-egui/src/framework.rs",
       "find": "name: \"ArtCraft Launcher\", version",
       "replace": "name: \"FlowApps\", version"
@@ -2628,7 +2618,7 @@
       "replace": "Build the launcher first (FlowApps builds its catalog from crates/core/catalog.toml), or pass"
     },
     {
-      "file": "crates/ui-egui/src/theme.rs",
+      "file": "crates/ui-egui/src/theme_fonts.rs",
       "find": "ArtCraft news:",
       "replace": "FlowApps news:"
     },
