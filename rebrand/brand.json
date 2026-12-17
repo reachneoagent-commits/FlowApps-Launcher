@@ -1233,6 +1233,16 @@
       "replace": "pub const FLOWAPPS_LOGO_ASPECT: f32 = 63.4 / 42.91;"
     },
     {
+      "file": "crates/ui-egui/src/settings_appearance.rs",
+      "find": "let Some(app) = flowapps_launcher_core::CraftApp::by_id(\"photocraft\") else { return };",
+      "replace": "let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };"
+    },
+    {
+      "file": "crates/ui-egui/src/settings_appearance.rs",
+      "find": "context_card(ui, \"ThemeCraft\", 0.0, |ui| {",
+      "replace": "context_card(ui, tl!(\"Palette\"), 0.0, |ui| {"
+    },
+    {
       "file": "crates/ui-egui/src/lib.rs",
       "find": "//! ArtCraft Launcher's interface: the Craft App Suite as a grid of cards or a table, with",
       "replace": "//! FlowApps's interface: the FlowApps suite as a grid of cards or a table, with"
@@ -1266,11 +1276,6 @@
       "file": "crates/ui-egui/src/versions.rs",
       "find": ".then(|| crate::fmt(tl!(\"ArtCraft Launcher can't install version {version} over this copy.\"), &[(\"version\", tag)]))",
       "replace": ".then(|| crate::fmt(tl!(\"FlowApps can't install version {version} over this copy.\"), &[(\"version\", tag)]))"
-    },
-    {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": "crate::icons::artcraft_logo(t.dark))",
-      "replace": "crate::icons::flowapps_logo(t.dark))"
     },
     {
       "file": "crates/ui-egui/src/views.rs",
@@ -2593,11 +2598,6 @@
       "replace": "pub const SCREENSHOTS_FALLBACK_BASE: &str = \"https://raw.githubusercontent.com/reachneoagent-commits/FlowApps-Launcher\";"
     },
     {
-      "file": "crates/ui-egui/src/views.rs",
-      "find": ".alt_text(tl!(\"ArtCraft\"))",
-      "replace": ".alt_text(tl!(\"FlowApps\"))"
-    },
-    {
       "file": "crates/ui-egui/src/framework.rs",
       "find": "name: \"ArtCraft Launcher\", version",
       "replace": "name: \"FlowApps\", version"
@@ -2628,7 +2628,7 @@
       "replace": "Build the launcher first (FlowApps builds its catalog from crates/core/catalog.toml), or pass"
     },
     {
-      "file": "crates/ui-egui/src/theme.rs",
+      "file": "crates/ui-egui/src/theme_fonts.rs",
       "find": "ArtCraft news:",
       "replace": "FlowApps news:"
     },
