@@ -119,7 +119,9 @@ mod tests {
     #[test]
     fn an_unknown_logo_style_keeps_the_other_saved_settings() {
         let dir = Scratch::new("settings-future-logo");
-        let settings = Settings { notify: false, language: "fr".into(), ..Settings::default() };
+        // FlowApps defaults to Wordmark; an unknown style reads back as the serde fallback, AccentA.
+        let logo = flowapps_launcher_ui_egui::brand::LogoStyle::AccentA;
+        let settings = Settings { notify: false, language: "fr".into(), logo, ..Settings::default() };
         save(&dir.file(), "settings", &settings).unwrap();
         let mut file = RonFile::read(&dir.file());
         let value = file.0.get_mut("settings").unwrap();

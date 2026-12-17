@@ -1233,6 +1233,16 @@
       "replace": "pub const FLOWAPPS_LOGO_ASPECT: f32 = 63.4 / 42.91;"
     },
     {
+      "file": "crates/ui-egui/src/settings_appearance.rs",
+      "find": "let Some(app) = flowapps_launcher_core::CraftApp::by_id(\"photocraft\") else { return };",
+      "replace": "let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };"
+    },
+    {
+      "file": "crates/ui-egui/src/settings_appearance.rs",
+      "find": "context_card(ui, \"ThemeCraft\", 0.0, |ui| {",
+      "replace": "context_card(ui, tl!(\"Palette\"), 0.0, |ui| {"
+    },
+    {
       "file": "crates/ui-egui/src/lib.rs",
       "find": "//! ArtCraft Launcher's interface: the Craft App Suite as a grid of cards or a table, with",
       "replace": "//! FlowApps's interface: the FlowApps suite as a grid of cards or a table, with"

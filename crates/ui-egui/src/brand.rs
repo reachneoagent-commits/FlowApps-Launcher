@@ -55,7 +55,13 @@ const TILE_MARK: f32 = 0.8;
 
 /// The room `style` takes. `compact` is the narrow header, where every style is the "A" alone.
 pub(crate) fn size(style: LogoStyle, compact: bool) -> Vec2 {
-    if style.has_letters() && !compact { vec2(WORDMARK_H * crate::icons::FLOWAPPS_LOGO_ASPECT, WORDMARK_H) } else { Vec2::splat(MARK) }
+    let wordmark = WORDMARK_H * crate::icons::FLOWAPPS_LOGO_ASPECT;
+    if style.has_letters() && !compact {
+        vec2(wordmark, WORDMARK_H)
+    } else {
+        // The FlowApps symbol is nearly square, so its square is never wider than its "wordmark".
+        Vec2::splat(MARK.min(wordmark.floor()))
+    }
 }
 
 /// Paints `style` into `rect`, which is [`size`] for the same `style` and `compact`.

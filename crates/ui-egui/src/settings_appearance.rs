@@ -350,7 +350,7 @@ impl LauncherUi {
     /// The cards beside Appearance: a sample app card that follows the choices, then ThemeCraft.
     pub(crate) fn settings_appearance_cards(&mut self, ui: &mut Ui) {
         context_card(ui, tl!("Live preview"), 0.0, |ui| {
-            let Some(app) = flowapps_launcher_core::CraftApp::by_id("photocraft") else { return };
+            let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };
             let t = Tokens::get(ui.ctx());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -413,7 +413,7 @@ impl LauncherUi {
             );
             ui.add(egui::Label::new(RichText::new(help).size(crate::settings_dialog::scaled(ui, 12.0)).color(t.muted)).wrap());
         });
-        context_card(ui, "ThemeCraft", 0.0, |ui| {
+        context_card(ui, tl!("Palette"), 0.0, |ui| {
             let t = Tokens::get(ui.ctx());
             ui.label(self.settings.palette.label());
             ui.horizontal(|ui| {

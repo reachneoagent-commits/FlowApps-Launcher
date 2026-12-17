@@ -181,7 +181,7 @@ impl Tokens {
             action_menu: appearance_color(dark, 0x1c1e24, 0xffffff),
             // FlowApps orange (not ArtCraft's blue): a deeper shade keeps the consent action's white
             // label readable.
-            consent_action: appearance_color(dark, 0xe05200, 0xc24400),
+            consent_action: appearance_color(dark, 0xc24400, 0xc24400),
             accent: appearance_color(dark, 0xff5c00, 0xff5c00),
             accent_ink: appearance_color(dark, 0xff8a33, 0xc24400),
             invert_bg: appearance_color(dark, 0xffffff, 0x101014),
