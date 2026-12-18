@@ -227,6 +227,7 @@ pub fn app_icon_png(id: &str) -> Option<&'static [u8]> {
         "tvflow" => include_bytes!("../../../assets/app-icons/tvflow.png"),
         "writeflow" => include_bytes!("../../../assets/app-icons/writeflow.png"),
         "buildflow" => include_bytes!("../../../assets/app-icons/buildflow.png"),
+        "cleanflow" => include_bytes!("../../../assets/app-icons/cleanflow.png"),
         "vpnflow" => include_bytes!("../../../assets/app-icons/vpnflow.png"),
         "irisflow" => include_bytes!("../../../assets/app-icons/irisflow.png"),
         "wordflow" => include_bytes!("../../../assets/app-icons/wordflow.png"),
@@ -253,7 +254,7 @@ mod tests {
     /// Every catalog entry must have a distinct lookup key.
     #[test]
     fn suite_has_twelve_apps_with_unique_ids() {
-        assert_eq!(SUITE.len(), 12);
+        assert_eq!(SUITE.len(), 13);
         let mut ids: Vec<_> = SUITE.iter().map(|a| a.id).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -295,6 +296,7 @@ mod tests {
             ("tvflow", "reachneoagent-commits/tvflow", "com.tvflow.app"),
             ("writeflow", "reachneoagent-commits/writeflow", "io.github.reachneoagent-commits.writeflow"),
             ("buildflow", "reachneoagent-commits/buildflow", "io.github.reachneoagent-commits.buildflow"),
+            ("cleanflow", "reachneoagent-commits/cleanflow", "io.github.reachneoagent-commits.cleanflow"),
             ("vpnflow", "reachneoagent-commits/vpnflow", "org.vpnflow.desktop"),
             ("irisflow", "reachneoagent-commits/irisflow", "app.irisflow.desktop"),
         ];
