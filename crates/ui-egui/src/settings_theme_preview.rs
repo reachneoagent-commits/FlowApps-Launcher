@@ -122,7 +122,7 @@ impl LauncherUi {
     /// A sample app card on the cards colour. Its buttons lead to the app's own card, where the
     /// real actions are.
     fn preview_card(&mut self, ui: &mut Ui, t: &Tokens) {
-        let Some(app) = flowapps_launcher_core::CraftApp::by_id("photocraft") else { return };
+        let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };
         let version = self.entry(app.id).and_then(|entry| entry.installed_label());
         let style = crate::card_style::CardStyle::get(ui.ctx());
         // The shape and the lines of description of a card on the Apps page, as wide as it is now.

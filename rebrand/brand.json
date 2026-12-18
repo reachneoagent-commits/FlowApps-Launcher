@@ -1238,6 +1238,71 @@
       "replace": "section_heading(ui, \"Theme editor\", \"\");"
     },
     {
+      "file": "crates/ui-egui/src/settings_theme_preview.rs",
+      "find": "let Some(app) = flowapps_launcher_core::CraftApp::by_id(\"photocraft\") else { return };",
+      "replace": "let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };"
+    },
+    {
+      "file": "crates/ui-egui/src/theme_layout.rs",
+      "find": "card_colour_hover: false, logo: LogoStyle::AccentA }",
+      "replace": "card_colour_hover: false, logo: LogoStyle::Wordmark }"
+    },
+    {
+      "file": "crates/ui-egui/src/theme_layout.rs",
+      "find": "card_colour_hover: true, logo: LogoStyle::AccentA }",
+      "replace": "card_colour_hover: true, logo: LogoStyle::Wordmark }"
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent\": \"#5468ff\"",
+      "replace": "\"accent\": \"#ff5c00\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent\": \"#3b55e6\"",
+      "replace": "\"accent\": \"#ff5c00\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"line.focus\": \"#8ea2ff\"",
+      "replace": "\"line.focus\": \"#ff8a33\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.solid\": \"#5468ff\"",
+      "replace": "\"accent.solid\": \"#ff5c00\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.text\": \"#8ea2ff\"",
+      "replace": "\"accent.text\": \"#ff8a33\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.strong\": \"#4f5eff\"",
+      "replace": "\"accent.strong\": \"#c24400\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"line.focus\": \"#3b55e6\"",
+      "replace": "\"line.focus\": \"#c24400\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.solid\": \"#3b55e6\"",
+      "replace": "\"accent.solid\": \"#ff5c00\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.text\": \"#2a44b8\"",
+      "replace": "\"accent.text\": \"#c24400\""
+    },
+    {
+      "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
+      "find": "\"accent.strong\": \"#3b55e6\"",
+      "replace": "\"accent.strong\": \"#c24400\""
+    },
+    {
       "file": "crates/ui-egui/src/lib.rs",
       "find": "//! ArtCraft Launcher's interface: the Craft App Suite as a grid of cards or a table, with",
       "replace": "//! FlowApps's interface: the FlowApps suite as a grid of cards or a table, with"

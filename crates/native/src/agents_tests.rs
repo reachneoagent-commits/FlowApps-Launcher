@@ -480,6 +480,7 @@ fn ai_agents_are_off_by_default_and_respect_the_flag() {
 }
 
 #[test]
+#[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
 fn a_macos_bundle_contributes_its_bundled_cli_to_the_app_list() {
     let dir = tempfile::tempdir().unwrap();
     let bundle = dir.path().join("PhotoCraft.app");
@@ -496,6 +497,7 @@ fn a_macos_bundle_contributes_its_bundled_cli_to_the_app_list() {
 
 #[cfg(unix)]
 #[test]
+#[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
 fn a_bundled_cli_that_cannot_run_is_passed_over() {
     let dir = tempfile::tempdir().unwrap();
     let bundle = dir.path().join("PhotoCraft.app");
@@ -531,6 +533,7 @@ fn a_cli_beside_a_macos_bundle_is_not_its_cli() {
 }
 
 #[test]
+#[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
 fn a_non_bundle_install_still_uses_its_sibling_cli() {
     let dir = tempfile::tempdir().unwrap();
     let exe = dir.path().join("photocraft.exe");

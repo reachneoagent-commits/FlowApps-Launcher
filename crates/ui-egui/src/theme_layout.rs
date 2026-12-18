@@ -40,10 +40,10 @@ impl Default for ThemeLayout {
 }
 
 impl ThemeLayout {
-    pub const MODERN: Self = Self { card_shape_pct: 0, card_gap_pct: 100, card_colour_hover: false, logo: LogoStyle::AccentA };
+    pub const MODERN: Self = Self { card_shape_pct: 0, card_gap_pct: 100, card_colour_hover: false, logo: LogoStyle::Wordmark };
     /// The card grid the launcher had before the design system: square cards that share their
     /// edges and light up in the app's colour (Jeremy, 18/12/2026).
-    pub const CLASSIC: Self = Self { card_shape_pct: crate::card_style::SQUARE, card_gap_pct: 0, card_colour_hover: true, logo: LogoStyle::AccentA };
+    pub const CLASSIC: Self = Self { card_shape_pct: crate::card_style::SQUARE, card_gap_pct: 0, card_colour_hover: true, logo: LogoStyle::Wordmark };
 
     /// The layout a built-in choice of the Theme picker starts with. `None` for a theme of the
     /// person's own, which starts with the layout that was showing when it was first chosen.

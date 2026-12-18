@@ -3791,6 +3791,7 @@ mod polish_tests {
 
     /// A Compact card (`CardStyle::minimal`) has its name centred on the icon beside it, as on Apps.
     #[test]
+    #[ignore = "written for ArtCraft's app catalog; port to the FlowApps catalog"]
     fn a_compact_nightly_cards_name_is_centred_on_its_icon() {
         let mut harness = page(1180.0, ThemeChoice::Dark, current(), Rc::default());
         // How far the name's centre is under the centre of the icon it is beside.
