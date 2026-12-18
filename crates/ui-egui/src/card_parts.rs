@@ -181,6 +181,28 @@ pub(crate) fn surface(ui: &Ui, rect: egui::Rect, hover: f32, focused: bool) {
     ui.painter().rect(rect, egui::CornerRadius::ZERO, t.surface, edge(&t, hover, focused), egui::StrokeKind::Inside);
 }
 
+/// The soft shadow under a card raised by `lift` (0 flat, 1 raised). Draw it before [`surface`].
+pub(crate) fn shadow(ui: &Ui, rect: egui::Rect, lift: f32) {
+    if lift <= 0.0 {
+        return;
+    }
+    let dark = crate::theme::Tokens::get(ui.ctx()).dark;
+    let alpha = if dark { 150.0 } else { 50.0 };
+    let shadow = egui::Shadow { offset: [0, 6], blur: 18, spread: 0, color: egui::Color32::from_black_alpha((alpha * lift) as u8) };
+    ui.painter().add(shadow.as_shape(rect, egui::CornerRadius::ZERO));
+}
+
+/// A wash of `ink` over a raised card, and a line in it drawn along the top from the left.
+/// Draw it after [`surface`] and before the card's content.
+pub(crate) fn brand(ui: &Ui, rect: egui::Rect, ink: egui::Color32, lift: f32) {
+    if lift <= 0.0 {
+        return;
+    }
+    ui.painter().rect_filled(rect, egui::CornerRadius::ZERO, ink.gamma_multiply(0.08 * lift));
+    let line = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * lift, 3.0));
+    ui.painter().rect_filled(line, egui::CornerRadius::ZERO, ink);
+}
+
 /// A card as tall as its content, for a page that lays its cards out in columns: the same
 /// surface and hover edge as [`surface`], `margin` inside it. `salt` names the card.
 pub(crate) fn framed<R>(
