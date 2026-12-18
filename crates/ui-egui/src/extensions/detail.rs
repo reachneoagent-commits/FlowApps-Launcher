@@ -3,7 +3,7 @@
 //! listing; its actions open the project page on craft.ing or one of the publisher's own links
 //! in the browser (`Listing::links`).
 use egui::Ui;
-use flowapps_launcher_core::extensions::{Link, Listing};
+use flowapps_launcher_core::extensions::{CatalogPage, Link, Listing};
 
 use super::thumbs::Thumbs;
 use super::{Extensions, parts};

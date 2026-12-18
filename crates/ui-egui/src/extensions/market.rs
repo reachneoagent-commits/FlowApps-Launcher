@@ -14,7 +14,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use egui::Ui;
-use flowapps_launcher_core::extensions::Listing;
+use flowapps_launcher_core::extensions::{CatalogPage, Listing};
 
 use super::thumbs::Thumbs;
 use super::{Extensions, parts};
