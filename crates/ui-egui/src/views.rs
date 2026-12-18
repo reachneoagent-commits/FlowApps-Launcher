@@ -1398,7 +1398,8 @@ impl LauncherUi {
         let status = entry.status(self.platform, self.caps.manage_apps);
         // An app not installed is greyed out: its icon, name and version lose the app's colour.
         // Its Install button keeps its look (Jeremy, 15/12).
-        let in_colour = status.is_installed();
+        // The pointer over the card brings the colour back, as on an installed app's card.
+        let in_colour = status.is_installed() || ui.rect_contains_pointer(rect);
         let version_ink = if in_colour { t.app_ink(app) } else { t.ink };
         // The whole card takes clicks: a click opens the details where the app has them, and a
         // right-click (or Shift+F10 with the card focused) opens the same menu as the "…" button,
@@ -1411,6 +1412,8 @@ impl LauncherUi {
         let acts = has_details || menu;
         let open = ui.interact(rect, ui.scope_id().with(("card-open", id)), if acts { Sense::click() } else { Sense::hover() });
         let focused = open.has_focus();
+        // Keyboard focus lights the card the same way.
+        let in_colour = in_colour || focused;
         let card_name = fmt(if has_details { tl!("{name} details") } else { tl!("More actions for {name}") }, &[("name", app.name)]);
         if acts {
             open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &card_name));
