@@ -10,7 +10,7 @@
 //! takes no clicks; [`square`] sets no accessible name, so every caller must give the response
 //! its `widget_info`.
 
-use egui::{Rect, Response, Sense, Ui, vec2};
+use egui::{CornerRadius, Rect, Response, Sense, Ui, vec2};
 
 use crate::theme::Tokens;
 

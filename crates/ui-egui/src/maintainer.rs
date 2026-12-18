@@ -11,7 +11,6 @@ use flowapps_launcher_core::maintainer::{
 };
 
 use crate::app::Host;
-use crate::sheet;
 use crate::theme::Tokens;
 use crate::widgets::{self, Kind};
 
@@ -25,6 +24,18 @@ struct Confirm {
     version: String,
 }
 
+/// A titled box: a hairline frame with a small caps heading, for the Maintainer group.
+fn panel(ui: &mut Ui, title: &str, body: impl FnOnce(&mut Ui)) {
+    let t = Tokens::get(ui.ctx());
+    crate::boxes::surface(&t).inner_margin(crate::density::box_margin(ui)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        widgets::hud(ui, title, t.faint);
+        ui.add_space(8.0);
+        body(ui);
+    });
+    ui.add_space(14.0);
+}
+
 pub(crate) fn settings_maintainer(ui: &mut Ui, host: &mut dyn Host) {
     let Some(maintainer) = host.maintainer() else { return };
     let view = maintainer.view();
@@ -32,7 +43,7 @@ pub(crate) fn settings_maintainer(ui: &mut Ui, host: &mut dyn Host) {
         return;
     }
     let mut actions = Vec::new();
-    sheet::panel(ui, "Maintainer", |ui| draw(ui, &view, &mut actions));
+    panel(ui, "Maintainer", |ui| draw(ui, &view, &mut actions));
     let busy = matches!(view.account, Account::Starting | Account::Waiting { .. } | Account::Verifying)
         || view
             .repos
