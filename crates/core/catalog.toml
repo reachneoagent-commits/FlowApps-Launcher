@@ -310,7 +310,7 @@ publisher = "Reach Neo"
 msi_publisher = "FlowApps"
 [apps.details]
 headline = "Share a link, talk, share your screen, draw on it."
-about = "A free, open source video meeting app, like Google Meet. Preview: unsigned, and the installer points at a local test server (localhost:5173) until a hosting address is set, so it cannot join real meetings yet."
+about = "A free, open source video meeting app, like Google Meet. Preview: the installers are unsigned. Meetings run on the Reach Neo server (iris.sdcloud.uk), which may ask you to sign in."
 platforms = "macOS, Windows (preview)"
 
 [[apps.details.features]]
