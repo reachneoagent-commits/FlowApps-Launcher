@@ -16,6 +16,7 @@ which are trademarks of Reach Neo. FlowApps is forked from
 | `assets/app-icons/mailflow.png` | Mailflow icon | Reach Neo, based on MailCraft | MIT OR Apache-2.0 |
 | `assets/app-icons/tvflow.png` | TVflow icon | Reach Neo | MIT OR Apache-2.0 |
 | `assets/app-icons/writeflow.png` | Writeflow icon | Reach Neo | MIT OR Apache-2.0 |
+| `assets/app-icons/cleanflow.png` | Cleanflow icon | Reach Neo | MIT OR Apache-2.0 |
 | `assets/app-icons/buildflow.png` | Buildflow icon | Reach Neo | MIT OR Apache-2.0 |
 | `assets/app-icons/vpnflow.png` | VPNFlow icon | Reach Neo | MIT OR Apache-2.0 |
 | `assets/app-icons/irisflow.png` | Irisflow icon | Reach Neo | MIT OR Apache-2.0 |

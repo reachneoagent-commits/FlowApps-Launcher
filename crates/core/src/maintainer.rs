@@ -90,6 +90,14 @@ pub const REPOS: &[Repo] = &[
         release: Some(Release::Workflow("release.yml")),
     },
     Repo {
+        name: "Cleanflow",
+        repo: "reachneoagent-commits/cleanflow",
+        check: Some("cleanflow-upstream-check.yml"),
+        // Engine merges are done by hand: see docs/CLEANFLOW.md in the repo.
+        prepare: None,
+        release: Some(Release::Workflow("cleanflow-release.yml")),
+    },
+    Repo {
         name: "Writeflow",
         repo: "reachneoagent-commits/writeflow",
         check: CHECK,

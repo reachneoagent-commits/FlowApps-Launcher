@@ -230,6 +230,36 @@ title = "Clean room by default"
 text = "It only looks at the original from the outside, the way a visitor or user would. Looking inside programs is off unless you turn it on."
 
 [[apps]]
+id = "cleanflow"
+name = "Cleanflow"
+tagline = "See how your Mac is doing: disk, memory, battery and more"
+color = [237, 96, 130]
+ink_light = [168, 36, 74]
+ink_dark = [255, 140, 168]
+repo = "reachneoagent-commits/cleanflow"
+bundle = "io.github.reachneoagent-commits.cleanflow"
+site = "https://github.com/reachneoagent-commits/cleanflow"
+former_ids = []
+former_names = []
+former_bundles = []
+mac_team = "unsigned"
+kind = "community"
+publisher = "Reach Neo"
+msi_publisher = "FlowApps"
+[apps.details]
+headline = "Keep an eye on your Mac from the menu bar."
+about = "A free, open source tool that shows disk, memory, battery, processor, network and device status. This early version only reads: it cannot clean, delete or quit anything. Built on Mole."
+platforms = "macOS"
+
+[[apps.details.features]]
+title = "Always in the menu bar"
+text = "Click the icon for your Mac's health and what is using the most memory."
+
+[[apps.details.features]]
+title = "Looks only"
+text = "Nothing on your Mac is changed by this version."
+
+[[apps]]
 id = "vpnflow"
 name = "VPNFlow"
 tagline = "Free WireGuard VPN with leak checks"
