@@ -4,6 +4,7 @@
 use egui::{Color32, CornerRadius, Rect, RichText, Sense, Stroke, Ui, vec2};
 use flowapps_launcher_core::catalog::AppKind;
 use flowapps_launcher_core::details::AppDetails;
+use flowapps_launcher_core::platform::Os;
 use flowapps_launcher_core::platform::pick_asset;
 use flowapps_launcher_core::protocol::{Command, JobPhase};
 use flowapps_launcher_core::status::AppStatus;
@@ -1401,7 +1402,9 @@ impl LauncherUi {
         // Its Install button keeps its look (Jeremy, 15/12).
         // The pointer over the card brings the colour back, as on an installed app's card.
         let style = crate::card_style::CardStyle::get(ui.ctx());
-        let in_colour = status.is_installed() || ui.rect_contains_pointer(rect);
+        // An app for the other system stays grey: there is nothing to do with it here.
+        let elsewhere = !status.is_installed() && self.other_os_only(id).is_some();
+        let in_colour = status.is_installed() || (!elsewhere && ui.rect_contains_pointer(rect));
         let version_ink = if in_colour { t.app_ink(app) } else { t.ink };
         // The whole card takes clicks: a click opens the details where the app has them, and a
         // right-click (or Shift+F10 with the card focused) opens the same menu as the "…" button,
@@ -1415,7 +1418,7 @@ impl LauncherUi {
         let open = ui.interact(rect, ui.scope_id().with(("card-open", id)), if acts { Sense::click() } else { Sense::hover() });
         let focused = open.has_focus();
         // Keyboard focus lights the card the same way.
-        let in_colour = in_colour || focused;
+        let in_colour = in_colour || (!elsewhere && focused);
         let card_name = fmt(if has_details { tl!("{name} details") } else { tl!("More actions for {name}") }, &[("name", app.name)]);
         if acts {
             open.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &card_name));
@@ -1433,7 +1436,7 @@ impl LauncherUi {
         // The shared card surface: its edge lights on hover and takes the accent on focus. A card
         // of an app not installed also lifts, tinted and lined in the app's colour.
         let lit = crate::card_parts::hover(ui, rect, ("card-hover", id));
-        let lift = (!status.is_installed()).then(|| {
+        let lift = (!status.is_installed() && !elsewhere).then(|| {
             let time = ui.style().animation_time * 2.0;
             let pointed = focused || ui.rect_contains_pointer(rect);
             ui.ctx().animate_bool_with_time(ui.scope_id().with(("card-lift", id)), pointed, time)
@@ -1980,7 +1983,21 @@ impl LauncherUi {
         if text.is_empty() { response } else { response.on_hover_text(text) }
     }
 
+    /// "Mac only" or "Windows only", for an app that doesn't run on this computer.
+    fn other_os_only(&self, id: &str) -> Option<&'static str> {
+        match AppDetails::by_id(id)?.only_on(self.platform?.os)? {
+            Os::MacOs => Some(tl!("Mac only")),
+            Os::Windows => Some(tl!("Windows only")),
+            _ => None,
+        }
+    }
+
     fn primary_action(&self, entry: &AppEntry, status: &AppStatus) -> Primary {
+        if !status.is_installed()
+            && let Some(label) = self.other_os_only(entry.app.id)
+        {
+            return Primary::Unavailable(label);
+        }
         if self.is_nightly_only(entry) {
             return Primary::Unavailable(tl!("Nightly only"));
         }

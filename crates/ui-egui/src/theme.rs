@@ -218,7 +218,7 @@ impl Tokens {
             table_row_hover: appearance_color(dark, 0x181b22, 0xf8f9fb),
             menu_item_hover: appearance_color(dark, 0x1f2430, 0xf0f3f8),
             surface_button_hover: appearance_color(dark, 0x1b1f27, 0xf5f7fa),
-            toggle_track_on: appearance_color(dark, 0xf55800, 0xc24400),
+            toggle_track_on: appearance_color(dark, 0xf55800, 0xff5c00),
             toggle_track_off: appearance_color(dark, 0x2b3039, 0xcfd5e0),
             toggle_knob: appearance_color(dark, 0xf2f3f5, 0xffffff),
             card_hover_border: appearance_color(dark, 0x3a4252, 0xb8c1d1),
