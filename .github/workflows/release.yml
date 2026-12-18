@@ -112,16 +112,21 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="$(awk '/^\[workspace.package\]/{p=1;next} /^\[/{p=0} p && /^version/{gsub(/"/,"",$3); print $3; exit}' Cargo.toml)"
-          sed -i -E \
-            -e "s#releases/download/v[0-9][0-9.]*/flowapps-launcher-[0-9][0-9.]*-#releases/download/v$VERSION/flowapps-launcher-$VERSION-#g" \
-            -e "s#latest version, [0-9][0-9.]*#latest version, $VERSION#" \
-            README.md
-          if git diff --quiet README.md; then
-            echo "README already points at $VERSION"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Start from the latest main each time, so a README changed during the build cannot conflict.
+          for try in 1 2 3; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard FETCH_HEAD
+            sed -i -E \
+              -e "s#releases/download/v[0-9][0-9.]*/flowapps-launcher-[0-9][0-9.]*-#releases/download/v$VERSION/flowapps-launcher-$VERSION-#g" \
+              -e "s#latest version, [0-9][0-9.]*[0-9]#latest version, $VERSION#" \
+              README.md
+            if git diff --quiet README.md; then
+              echo "README already points at $VERSION"
+              exit 0
+            fi
             git commit -m "README: point downloads at $VERSION" README.md
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+          done
+          exit 1
