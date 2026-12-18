@@ -3,7 +3,7 @@
 //! listing; its actions open the project page on craft.ing or one of the publisher's own links
 //! in the browser (`Listing::links`).
 use egui::Ui;
-use flowapps_launcher_core::extensions::{Link, Listing};
+use flowapps_launcher_core::extensions::{CatalogPage, Link, Listing};
 
 use super::thumbs::Thumbs;
 use super::{Extensions, parts};
@@ -144,10 +144,10 @@ impl Extensions {
     }
 
     /// Shows the dialog for the listing `detail` names, and forgets the name when the dialog
-    /// closes or the listing is no longer in `items`.
-    pub(super) fn detail_dialog(ui: &mut Ui, items: &[Listing], thumbs: &Thumbs, detail: &mut Option<(String, String)>) {
+    /// closes or the listing is no longer on `page`.
+    pub(super) fn detail_dialog(ui: &mut Ui, page: &CatalogPage, thumbs: &Thumbs, detail: &mut Option<(String, String)>) {
         let Some((publisher, slug)) = detail.as_ref() else { return };
-        let Some(item) = items.iter().find(|item| &item.path_slug == slug && &item.namespace.handle == publisher) else {
+        let Some(item) = page.listings().find(|item| &item.path_slug == slug && &item.namespace.handle == publisher) else {
             *detail = None;
             return;
         };
