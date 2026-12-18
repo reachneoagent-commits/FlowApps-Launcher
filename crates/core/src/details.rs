@@ -6,6 +6,7 @@
 //! The pictures are not compiled in: they are fetched when a page is opened (see
 //! [`AppDetails::screenshot_url`]), so the repository and the binary stay small.
 
+use crate::platform::Os;
 /// One feature: a short name and a sentence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Feature {
@@ -154,6 +155,17 @@ impl AppDetails {
             .map(|s| format!("{SCREENSHOTS_FALLBACK_BASE}/{SCREENSHOTS_REV}/screenshots/{}/{}.jpg", self.id, s.key))
     }
 
+    /// The one system the app is for, when `os` isn't among the platforms it lists: `Some(Os::MacOs)`
+    /// on a Windows PC for a Mac-only app. Linux is left to the release's own files.
+    pub fn only_on(&self, os: Os) -> Option<Os> {
+        let (mac, windows) = (self.platforms.contains("macOS"), self.platforms.contains("Windows"));
+        match os {
+            Os::Windows if mac && !windows => Some(Os::MacOs),
+            Os::MacOs if windows && !mac => Some(Os::Windows),
+            _ => None,
+        }
+    }
+
     pub fn by_id(id: &str) -> Option<&'static AppDetails> {
         crate::hosted_catalog::details(id).or_else(|| DETAILS.iter().find(|d| d.id == id))
     }
@@ -273,5 +285,19 @@ mod tests {
         for d in &DETAILS {
             assert!(!d.headline.is_empty() && !d.features.is_empty() && d.paragraphs().next().is_some(), "{}", d.id);
         }
+    }
+}
+
+#[cfg(test)]
+mod only_on_tests {
+    use super::*;
+
+    #[test]
+    fn a_mac_only_app_is_marked_on_windows_alone() {
+        let Some(clean) = AppDetails::by_id("cleanflow") else { panic!("cleanflow has details") };
+        assert_eq!(clean.only_on(Os::Windows), Some(Os::MacOs));
+        assert_eq!(clean.only_on(Os::MacOs), None);
+        let Some(mail) = AppDetails::by_id("mailflow") else { panic!("mailflow has details") };
+        assert_eq!(mail.only_on(Os::Windows), None);
     }
 }
