@@ -232,7 +232,7 @@ text = "It only looks at the original from the outside, the way a visitor or use
 [[apps]]
 id = "cleanflow"
 name = "Cleanflow"
-tagline = "See how your Mac is doing: disk, memory, battery and more"
+tagline = "Clean up, uninstall apps and see how your Mac is doing"
 color = [237, 96, 130]
 ink_light = [168, 36, 74]
 ink_dark = [255, 140, 168]
@@ -247,8 +247,8 @@ kind = "community"
 publisher = "Reach Neo"
 msi_publisher = "FlowApps"
 [apps.details]
-headline = "Keep an eye on your Mac from the menu bar."
-about = "A free, open source tool that shows disk, memory, battery, processor, network and device status. This early version only reads: it cannot clean, delete or quit anything. Built on Mole."
+headline = "Clean up your Mac and keep an eye on it."
+about = "A free, open source tool that finds junk, uninstalls apps and shows disk, memory, battery and processor status. It starts in Practice mode, and files you remove go to the Trash. Built on Mole."
 platforms = "macOS"
 
 [[apps.details.features]]
@@ -256,8 +256,8 @@ title = "Always in the menu bar"
 text = "Click the icon for your Mac's health and what is using the most memory."
 
 [[apps.details.features]]
-title = "Looks only"
-text = "Nothing on your Mac is changed by this version."
+title = "Safe to try"
+text = "Practice mode shows what would happen and changes nothing."
 
 [[apps]]
 id = "vpnflow"

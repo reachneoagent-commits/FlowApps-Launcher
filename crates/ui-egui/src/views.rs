@@ -1428,8 +1428,22 @@ impl LauncherUi {
         if menu {
             widgets::context_menu_popup(&open, !has_details, |ui| self.menu_items(ui, &entry, &status, true, true));
         }
-        // The shared card surface: its edge lights on hover and takes the accent on focus.
-        crate::card_parts::surface(ui, rect, crate::card_parts::hover(ui, rect, ("card-hover", id)), focused);
+        // The shared card surface: its edge lights on hover and takes the accent on focus. A card
+        // of an app not installed also lifts, tinted and lined in the app's colour.
+        let hover = crate::card_parts::hover(ui, rect, ("card-hover", id));
+        let lift = (!status.is_installed()).then(|| {
+            let time = ui.style().animation_time * 2.0;
+            let pointed = focused || ui.rect_contains_pointer(rect);
+            ui.ctx().animate_bool_with_time(ui.scope_id().with(("card-lift", id)), pointed, time)
+        });
+        if let Some(lift) = lift {
+            crate::card_parts::shadow(ui, rect, lift);
+        }
+        crate::card_parts::surface(ui, rect, hover, focused);
+        if let Some(lift) = lift {
+            let [r, g, b] = app.color;
+            crate::card_parts::brand(ui, rect, Color32::from_rgb(r, g, b), lift);
+        }
         // The drag mark on the card's left edge, above the card's own click (Jeremy, 05/12).
         self.order_mark(ui, crate::card_order::card_mark_zone(rect), app.id, app.name);
         // No transfer edge on cards: the card's own progress bar already shows the transfer, and a

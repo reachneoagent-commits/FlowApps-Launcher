@@ -68,7 +68,7 @@ FlowApps isn't signed with a paid Apple or Microsoft certificate, so your comput
 | **Mailflow** | Mail, calendar, contacts and tasks app, with optional AI writing help | [GitHub](https://github.com/reachneoagent-commits/mailflow) |
 | **TVflow** | IPTV player for Mac, Windows and your TV | [GitHub](https://github.com/reachneoagent-commits/tvflow) |
 | **Writeflow** | Scan and rewrite AI-sounding text, privately | [GitHub](https://github.com/reachneoagent-commits/writeflow) |
-| **Cleanflow** | See how your Mac is doing, from the menu bar (macOS) | [GitHub](https://github.com/reachneoagent-commits/cleanflow) |
+| **Cleanflow** | Clean up, uninstall apps and see how your Mac is doing (macOS) | [GitHub](https://github.com/reachneoagent-commits/cleanflow) |
 | **Buildflow** | See how software works, then build your own with AI | [GitHub](https://github.com/reachneoagent-commits/buildflow) |
 | **VPNFlow** | Free WireGuard VPN with leak checks (preview) | [GitHub](https://github.com/reachneoagent-commits/vpnflow) |
 | **Irisflow** | Free, open source video meetings (preview) | [GitHub](https://github.com/reachneoagent-commits/irisflow) |
