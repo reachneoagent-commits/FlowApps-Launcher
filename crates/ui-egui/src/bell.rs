@@ -2,7 +2,7 @@
 //! user looks. A mark on the bell says some are unread; opening it marks them all read.
 //! Nothing here opens by itself, makes a sound or raises a system notification.
 
-use egui::{CornerRadius, Rect, RichText, Ui, vec2};
+use egui::{Rect, RichText, Ui, vec2};
 use flowapps_launcher_core::notices::Notice;
 
 use crate::app::LauncherUi;
@@ -65,7 +65,7 @@ impl LauncherUi {
                 egui::Frame::new()
                     .fill(t.popover)
                     .stroke(t.hairline())
-                    .corner_radius(CornerRadius::ZERO)
+                    .corner_radius(crate::theme_shape::radius(t.shape.surface))
                     .inner_margin(egui::Margin::symmetric(19, 12)),
             )
             .show(|ui| self.announcements_panel(ui, &list, popup_w - 38.0, &mut close))

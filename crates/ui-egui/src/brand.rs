@@ -4,7 +4,7 @@
 //! style paints that symbol: untinted for Wordmark, tinted with theme tokens for the others.
 //! Upstream's ArtCraft logo parts (`assets/logo-parts/`) are ArtCraft trademarks and are not drawn.
 
-use egui::{Rect, Ui, Vec2, vec2};
+use egui::{Color32, Rect, Ui, Vec2, vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::theme::Tokens;
@@ -12,17 +12,17 @@ use crate::theme::Tokens;
 /// How the ArtCraft logo is drawn in the header.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LogoStyle {
-    /// The wordmark as supplied: one ink for the "A" and the letters.
+    /// The wordmark as supplied: black or white for the "A" and the letters.
     Wordmark,
-    /// The whole wordmark in the theme's accent.
+    /// The whole wordmark in the brand blue.
     AccentWordmark,
-    /// The "A" alone, in ink.
+    /// The "A" alone, in black or white.
     Mark,
-    /// The "A" alone, in the theme's accent.
+    /// The "A" alone, in the brand blue.
     AccentMark,
-    /// The "A" cut out of an accent tile.
+    /// The white "A" on a brand blue tile.
     Tile,
-    /// The wordmark with the "A" in the theme's accent. Default, including unknown future styles.
+    /// The wordmark with the "A" in the brand blue. Default, including unknown future styles.
     #[default]
     #[serde(other)]
     AccentA,
@@ -47,6 +47,19 @@ impl LogoStyle {
     }
 }
 
+/// The brand's colours, as the supplied files in `docs/brand/` draw them: the "A" mark's blue
+/// (`artcraft-mark.svg`), and the black and the white of the wordmark (`artcraft-logo.svg`,
+/// `artcraft-logo-white.svg`).
+const BRAND_BLUE: Color32 = Color32::from_rgb(0x4e, 0x7b, 0xfb);
+const BRAND_BLACK: Color32 = Color32::from_rgb(0x0b, 0x0b, 0x0c);
+const BRAND_WHITE: Color32 = Color32::from_rgb(0xf2, 0xf1, 0xee);
+
+/// Whether the white logo stands out more than the black one on `back`.
+fn white_on(back: Color32) -> bool {
+    let rgba = |c: Color32| craft_theme::Rgba(c.to_srgba_unmultiplied());
+    craft_theme::contrast_ratio(rgba(BRAND_WHITE), rgba(back)) >= craft_theme::contrast_ratio(rgba(BRAND_BLACK), rgba(back))
+}
+
 /// The wordmark's height in the header, and the side of the square the "A" alone is drawn in.
 const WORDMARK_H: f32 = 14.0;
 pub(crate) const MARK: f32 = 28.0;
@@ -67,9 +80,9 @@ pub(crate) fn size(style: LogoStyle, compact: bool) -> Vec2 {
 /// Paints `style` into `rect`, which is [`size`] for the same `style` and `compact`.
 pub(crate) fn paint(ui: &Ui, style: LogoStyle, _compact: bool, rect: Rect, t: &Tokens) {
     let ink = match style {
-        // As supplied, untinted.
+        // As supplied, untinted: the variant that stands out on the header.
         LogoStyle::Wordmark => {
-            egui::Image::new(crate::icons::flowapps_logo(t.dark)).alt_text(tl!("FlowApps")).paint_at(ui, rect);
+            egui::Image::new(crate::icons::flowapps_logo(white_on(t.top_bar))).alt_text(tl!("FlowApps")).paint_at(ui, rect);
             return;
         }
         LogoStyle::AccentA | LogoStyle::AccentWordmark | LogoStyle::AccentMark => t.accent,
@@ -78,7 +91,7 @@ pub(crate) fn paint(ui: &Ui, style: LogoStyle, _compact: bool, rect: Rect, t: &T
     };
     let mut room = rect;
     if style == LogoStyle::Tile {
-        ui.painter().rect_filled(rect, (rect.width() * 0.21).round(), t.accent);
+        ui.painter().rect_filled(rect, (rect.width() * 0.21).round(), BRAND_BLUE);
         room = Rect::from_center_size(rect.center(), rect.size() * TILE_MARK);
     }
     egui::Image::new(crate::icons::flowapps_logo(t.dark)).alt_text(tl!("FlowApps")).tint(ink).paint_at(ui, room);
@@ -87,6 +100,15 @@ pub(crate) fn paint(ui: &Ui, style: LogoStyle, _compact: bool, rect: Rect, t: &T
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The mono logo is white on a dark header and black on a light one, whatever the theme.
+    #[test]
+    fn the_mono_logo_stands_out_on_the_header() {
+        for palette in crate::theme::Palette::ALL {
+            assert!(white_on(crate::theme::Tokens::of(palette, true).top_bar), "{palette:?} dark");
+            assert!(!white_on(crate::theme::Tokens::of(palette, false).top_bar), "{palette:?} light");
+        }
+    }
 
     #[test]
     fn the_narrow_header_draws_every_style_as_a_square_no_wider_than_the_wordmark() {

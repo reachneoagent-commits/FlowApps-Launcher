@@ -1233,14 +1233,9 @@
       "replace": "pub const FLOWAPPS_LOGO_ASPECT: f32 = 63.4 / 42.91;"
     },
     {
-      "file": "crates/ui-egui/src/settings_appearance.rs",
-      "find": "let Some(app) = flowapps_launcher_core::CraftApp::by_id(\"photocraft\") else { return };",
-      "replace": "let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };"
-    },
-    {
-      "file": "crates/ui-egui/src/settings_appearance.rs",
-      "find": "context_card(ui, \"ThemeCraft\", 0.0, |ui| {",
-      "replace": "context_card(ui, tl!(\"Palette\"), 0.0, |ui| {"
+      "file": "crates/ui-egui/src/settings_theme_editor.rs",
+      "find": "section_heading(ui, \"ThemeCraft\", \"\");",
+      "replace": "section_heading(ui, \"Theme editor\", \"\");"
     },
     {
       "file": "crates/ui-egui/src/lib.rs",
@@ -2601,11 +2596,6 @@
       "file": "crates/ui-egui/src/framework.rs",
       "find": "name: \"ArtCraft Launcher\", version",
       "replace": "name: \"FlowApps\", version"
-    },
-    {
-      "file": "crates/ui-egui/src/framework.rs",
-      "find": "name: \"ArtCraft Launcher\".into()",
-      "replace": "name: \"FlowApps\".into()"
     },
     {
       "file": "crates/core/src/mcp_config.rs",
