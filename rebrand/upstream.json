@@ -2,7 +2,7 @@
   "repo": "storytold/craft-launcher",
   "follows": "branch",
   "branch": "main",
-  "commit": "83ee5a158e09842a7c7dc46726fa3cf6cb6ec637",
+  "commit": "d1e7738b8ccec4b299c394d27a99a4b4d8bdafd2",
   "date": "2026-12-19",
   "conflicts": "stop",
   "runner": "macos-latest",
