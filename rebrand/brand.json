@@ -1233,24 +1233,14 @@
       "replace": "pub const FLOWAPPS_LOGO_ASPECT: f32 = 63.4 / 42.91;"
     },
     {
-      "file": "crates/ui-egui/src/settings_theme_editor.rs",
-      "find": "section_heading(ui, \"ThemeCraft\", \"\");",
-      "replace": "section_heading(ui, \"Theme editor\", \"\");"
-    },
-    {
       "file": "crates/ui-egui/src/settings_theme_preview.rs",
       "find": "let Some(app) = flowapps_launcher_core::CraftApp::by_id(\"photocraft\") else { return };",
       "replace": "let Some(app) = flowapps_launcher_core::hosted_catalog::apps().first() else { return };"
     },
     {
       "file": "crates/ui-egui/src/theme_layout.rs",
-      "find": "card_colour_hover: false, logo: LogoStyle::AccentA }",
-      "replace": "card_colour_hover: false, logo: LogoStyle::Wordmark }"
-    },
-    {
-      "file": "crates/ui-egui/src/theme_layout.rs",
-      "find": "card_colour_hover: true, logo: LogoStyle::AccentA }",
-      "replace": "card_colour_hover: true, logo: LogoStyle::Wordmark }"
+      "find": "        logo: LogoStyle::AccentA,",
+      "replace": "        logo: LogoStyle::Wordmark,"
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
@@ -1269,8 +1259,8 @@
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
-      "find": "\"accent.solid\": \"#5468ff\"",
-      "replace": "\"accent.solid\": \"#ff5c00\""
+      "find": "\"accent.indicator\": \"#5468ff\"",
+      "replace": "\"accent.indicator\": \"#ff5c00\""
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
@@ -1279,8 +1269,8 @@
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
-      "find": "\"accent.strong\": \"#4f5eff\"",
-      "replace": "\"accent.strong\": \"#c24400\""
+      "find": "\"accent.fill\": \"#4f5eff\"",
+      "replace": "\"accent.fill\": \"#c24400\""
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
@@ -1289,8 +1279,8 @@
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
-      "find": "\"accent.solid\": \"#3b55e6\"",
-      "replace": "\"accent.solid\": \"#ff5c00\""
+      "find": "\"accent.indicator\": \"#3b55e6\"",
+      "replace": "\"accent.indicator\": \"#ff5c00\""
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
@@ -1299,8 +1289,8 @@
     },
     {
       "file": "crates/ui-egui/themes/artcraft-launcher.artcraft.json",
-      "find": "\"accent.strong\": \"#3b55e6\"",
-      "replace": "\"accent.strong\": \"#c24400\""
+      "find": "\"accent.fill\": \"#3b55e6\"",
+      "replace": "\"accent.fill\": \"#c24400\""
     },
     {
       "file": "crates/ui-egui/src/lib.rs",
