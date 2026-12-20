@@ -2,8 +2,8 @@
   "repo": "storytold/craft-launcher",
   "follows": "branch",
   "branch": "main",
-  "commit": "d1e7738b8ccec4b299c394d27a99a4b4d8bdafd2",
-  "date": "2026-12-19",
+  "commit": "8430211c6a1f6f55f198ebddcf8909a7c849ac19",
+  "date": "2026-12-20",
   "conflicts": "stop",
   "runner": "macos-latest",
   "verify": "cargo test --workspace --no-fail-fast -- $SKIP_ARGS"
