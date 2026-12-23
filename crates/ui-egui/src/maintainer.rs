@@ -87,7 +87,7 @@ fn draw(ui: &mut Ui, view: &View, actions: &mut Vec<Action>) {
         }
         Account::Starting | Account::Verifying => {
             ui.horizontal(|ui| {
-                ui.spinner();
+                crate::widgets::busy_spinner(ui, None, None);
                 ui.label(RichText::new("Talking to GitHub…").color(t.muted));
             });
         }
@@ -269,7 +269,7 @@ fn repo_row(ui: &mut Ui, repo: &'static Repo, state: &RepoState, actions: &mut V
         ui.label(RichText::new(repo.name).strong());
         widgets::hud_link(ui, "GitHub", &repo.web());
         if state.loading {
-            ui.spinner();
+            crate::widgets::busy_spinner(ui, None, None);
         }
     });
     if let Some(error) = &state.error {

@@ -60,7 +60,7 @@ pub(crate) fn labelled(ui: &mut Ui, mark: &str, text: &str, busy: bool) -> Respo
     let at = egui::pos2(middle.right() + 8.0, rect.center().y - galley.size().y / 2.0);
     p.galley_with_override_text_color(at, galley, t.ink_strong);
     if busy {
-        egui::Spinner::new().size(MARK).color(t.muted).paint_at(ui, middle);
+        crate::widgets::paint_busy_spinner(ui, middle, t.muted);
     } else if let Some(icon) = crate::icons::glyph(mark) {
         egui::Image::new(icon).tint(ink).paint_at(ui, middle);
     }
@@ -76,9 +76,9 @@ pub(crate) fn square(ui: &mut Ui, mark: Mark<'_>, tone: Tone, busy: bool) -> Res
     let (rect, resp) = ui.allocate_exact_size(egui::Vec2::splat(crate::bar::h(ui)), if busy { Sense::hover() } else { Sense::click() });
     let hovered = resp.hovered() && !busy;
     let (fill, ink) = match (tone, hovered) {
-        (Tone::Raised, true) => (t.hover, t.ink_strong),
-        (Tone::Raised, false) => (t.control, t.muted),
-        (Tone::Sunken, true) => (t.hover, t.ink_strong),
+        (Tone::Raised, true) => (t.hover_on(t.control), t.ink_strong),
+        (Tone::Raised, false) => (t.control, t.muted_on(t.control)),
+        (Tone::Sunken, true) => (t.hover_on(t.sunken), t.ink_strong),
         (Tone::Sunken, false) => (t.sunken, t.muted),
         (Tone::Lit, _) => (t.invert_bg, t.invert_fg),
         (Tone::Selected, _) => (t.segment_selected, t.ink_strong),
@@ -94,7 +94,7 @@ pub(crate) fn square(ui: &mut Ui, mark: Mark<'_>, tone: Tone, busy: bool) -> Res
     }
     let middle = Rect::from_center_size(rect.center(), vec2(MARK, MARK));
     if busy {
-        egui::Spinner::new().size(MARK).color(t.muted).paint_at(ui, middle);
+        crate::widgets::paint_busy_spinner(ui, middle, ink);
     } else {
         match mark {
             Mark::Named(name) => {
