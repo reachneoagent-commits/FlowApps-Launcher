@@ -64,6 +64,10 @@ pub trait Host {
     fn maintainer(&mut self) -> Option<&mut dyn flowapps_launcher_core::maintainer::Maintainer> {
         None
     }
+    /// The active window uses a CPU graphics adapter; avoid display-rate animation.
+    fn software_rendering(&self) -> bool {
+        false
+    }
     fn load_app_icon(&self, _app: &flowapps_launcher_core::CraftApp) -> Result<Option<egui::ColorImage>, String> {
         Ok(None)
     }
@@ -255,6 +259,11 @@ pub(crate) enum Dialog {
         app: String,
         flags: String,
     },
+    /// Asks before installing the app in format `to` and removing the old copy.
+    SwitchFormat {
+        app: String,
+        to: flowapps_launcher_core::PackageKind,
+    },
 }
 
 impl Dialog {
@@ -273,6 +282,7 @@ impl Dialog {
             Dialog::LauncherUpdate(r) => ("launcher-update", &r.tag),
             Dialog::Versions(id) => ("versions", id),
             Dialog::LaunchFlags { app, .. } => ("launch-flags", app),
+            Dialog::SwitchFormat { app, .. } => ("switch-format", app),
         }
     }
 }
@@ -364,6 +374,9 @@ pub struct LauncherUi {
     /// The details pictures the backend has sent (or been asked for), by app and picture key.
     pub(crate) pictures: std::collections::HashMap<(String, String), crate::details::Picture>,
     started: bool,
+    /// The mode Customize shows and edits, while it is open: the Mode setting stays as it is, and
+    /// is shown again once the person leaves the page.
+    pub(crate) customize_mode: Option<theme::ThemeChoice>,
     /// The Mode and the suite look's revision last applied.
     applied_theme: Option<(theme::ThemeChoice, u64)>,
     /// The suite theme the colours follow (ThemeCraft's choice), or the launcher's own.
@@ -550,6 +563,7 @@ impl LauncherUi {
             detail_tab: Default::default(),
             pictures: std::collections::HashMap::new(),
             started: false,
+            customize_mode: None,
             applied_theme: None,
             suite,
             theme_build: crate::theme_builder::ThemeBuild::default(),
@@ -1489,7 +1503,10 @@ impl LauncherUi {
         // becomes active next pass, so drawing with it in the pass that installed it would panic.
         set_current(drawable_lang(&self.settings.language, self.cjk_font));
         self.zoom_input(&ctx);
-        let look = (self.settings.theme, self.suite.revision());
+        if !self.on_customize() {
+            self.customize_mode = None;
+        }
+        let look = (self.mode_shown(), self.suite.revision());
         if self.applied_theme != Some(look) {
             theme::apply_look(&ctx, look.0, self.suite.look());
             #[cfg(not(target_arch = "wasm32"))]
@@ -1503,9 +1520,11 @@ impl LauncherUi {
         let shown = self.theme_layout_shown();
         crate::density::apply(ui, self.settings.compact_density, shown.spacing_pct);
         crate::card_style::set(ui.ctx(), crate::card_style::CardStyle::of_layout(&shown));
+        crate::update_look::set(ui.ctx(), shown.update_look_in(Tokens::get(ui.ctx()).dark));
+        motion::set_software(&ctx, host.software_rendering());
         let now = ctx.input(|i| i.time);
         if now >= self.motion_recheck {
-            self.reduce_motion = host.reduce_motion();
+            self.reduce_motion = host.reduce_motion() || host.software_rendering();
             self.motion_recheck = now + motion::RECHECK_EVERY;
         }
         if self.applied_motion != Some(self.reduce_motion) {
@@ -1515,7 +1534,7 @@ impl LauncherUi {
         self.discord_url = host.discord_url();
         let tokens = Tokens::get(&ctx);
         if self.entries.iter().any(|e| e.job.is_some()) || self.checking {
-            ctx.request_repaint_after(Duration::from_millis(50));
+            ctx.request_repaint_after(motion::tick(&ctx, Duration::from_millis(50)));
         }
 
         self.popup_open_before = self.bell_open || egui::Popup::is_any_open(&ctx);
@@ -1594,6 +1613,8 @@ impl LauncherUi {
                             // A job's message is drawn over Settings; Escape leaves both.
                             && self.to_acknowledge.is_empty()
                             && !egui::Popup::is_any_open(&ctx)
+                            // Escape leaves the eyedropper first.
+                            && !crate::color_dropper::active(&ctx)
                             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)))
                     {
                         self.dialog = None;
@@ -2156,6 +2177,42 @@ mod tests {
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
         (LauncherUi::new(&ctx, Box::new(backend), settings), sent, ctx)
+    }
+
+    struct SoftwareHost;
+    impl Host for SoftwareHost {
+        fn software_rendering(&self) -> bool {
+            true
+        }
+    }
+
+    fn repaint_delay_while_checking(host: &mut dyn Host) -> (Duration, f32) {
+        let (mut launcher, _, ctx) = launcher();
+        // App icon decodes can request an immediate repaint on any pass. Keep that background
+        // work out of this context so the viewport delay reflects the UI's redraw pacing.
+        ctx.loaders().image.lock().retain(|loader| loader.id() != egui_extras::loaders::image_loader::ImageCrateLoader::ID);
+        launcher.checking = true;
+        let mut delay = Duration::MAX;
+        for time in [0.0, 0.1, 0.2, 0.3, 0.4, 0.5] {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1180.0, 900.0))),
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| launcher.ui(ui, host));
+            output.textures_delta.clear();
+            delay = output.viewport_output.get(&egui::ViewportId::ROOT).map_or(delay, |v| v.repaint_delay);
+        }
+        (delay, ctx.global_style().animation_time)
+    }
+
+    #[test]
+    fn software_drawing_redraws_less_often_and_without_animations() {
+        let (gpu_delay, gpu_animation) = repaint_delay_while_checking(&mut NoHost);
+        let (software_delay, software_animation) = repaint_delay_while_checking(&mut SoftwareHost);
+        assert!(gpu_delay < software_delay && software_delay < Duration::MAX, "software {software_delay:?}, GPU {gpu_delay:?}");
+        assert!(gpu_animation > 0.0);
+        assert_eq!(software_animation, 0.0);
     }
 
     #[test]
