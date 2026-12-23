@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: macos-latest
+    runs-on: ${{ github.run_attempt > 1 && 'macos-15-intel' || 'macos-latest' }}  # a re-run avoids the busy Apple silicon pool
     steps:
       - uses: actions/checkout@v4
       - name: Rust toolchain
