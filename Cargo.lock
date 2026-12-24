@@ -2563,7 +2563,7 @@ checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
 name = "flowapps-launcher"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "eframe",
  "egui",
@@ -2591,7 +2591,7 @@ dependencies = [
 
 [[package]]
 name = "flowapps-launcher-core"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",
@@ -2605,7 +2605,7 @@ dependencies = [
 
 [[package]]
 name = "flowapps-launcher-helper"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "flowapps-launcher-native",
  "log",
@@ -2616,14 +2616,14 @@ dependencies = [
 
 [[package]]
 name = "flowapps-launcher-mcp"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "craft-ai-mcp",
 ]
 
 [[package]]
 name = "flowapps-launcher-native"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "craft-ai-agents",
  "craft-ai-core",
@@ -2655,7 +2655,7 @@ dependencies = [
 
 [[package]]
 name = "flowapps-launcher-ui-egui"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "craft-font-manager",
  "craft-font-store",
@@ -2684,7 +2684,7 @@ dependencies = [
 
 [[package]]
 name = "flowapps-launcher-web"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "eframe",
  "egui",
@@ -8307,7 +8307,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.31.13"
+version = "0.31.14"
 dependencies = [
  "image",
  "jiff",

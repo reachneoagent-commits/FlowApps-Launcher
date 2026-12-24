@@ -13,12 +13,6 @@ fn icon_revision(id: &str) -> &'static str {
     flowapps_launcher_core::hosted_catalog::metadata(id).map_or("bundled", |m| m.icon_sha256.as_str())
 }
 
-/// Brand tile for an app whose bundled icon is a plain white glyph on transparency (Gramflow,
-/// Voxflow): (app id, tile colour, glyph colour), from each app's brand folder. The installed card
-/// shows the glyph on its brand tile; the not-installed card keeps the same layout in greys.
-const BRAND_TILES: [(&str, [u8; 3], [u8; 3]); 2] =
-    [("gramflow", [0xeb, 0xf6, 0x6c], [0x2b, 0x2b, 0x2b]), ("voxflow", [0xa6, 0x95, 0xf8], [0x33, 0x2d, 0x51])];
-
 /// Not-installed tile and glyph: the same two greys for every app. The tile is at least 3:1 against
 /// the card in both themes and the glyph at least 4.5:1 on the tile (WCAG 2.2 AA, 1.4.11 and 1.4.3).
 const GREY_TILE: [u8; 3] = [0x64, 0x64, 0x6c];
@@ -64,23 +58,18 @@ pub fn app_image(ctx: &egui::Context, id: &str, in_colour: bool) -> Option<egui:
     if let Some(custom) = if in_colour { custom(ctx, id) } else { custom_grey(ctx, id) } {
         return Some(egui::Image::new(&custom));
     }
-    let tile = BRAND_TILES.iter().find(|t| t.0 == id);
-    if in_colour && tile.is_none() {
+    if in_colour {
         return app(id).map(egui::Image::new);
     }
-    let key = egui::Id::unique(("app-icon", id, in_colour, icon_revision(id)));
+    let key = egui::Id::unique(("grey-app-icon", id, icon_revision(id)));
     if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         return Some(egui::Image::new(&texture));
     }
     let ImageSource::Bytes { bytes, .. } = app(id)? else { return None };
     let picture = image::load_from_memory(bytes.as_ref()).ok()?.to_rgba8();
     let size = [picture.width() as usize, picture.height() as usize];
-    let pixels = match (tile, in_colour) {
-        (Some(&(_, tile, glyph)), true) => on_tile(&picture, tile, glyph),
-        (Some(_), false) => on_tile(&picture, GREY_TILE, GREY_GLYPH),
-        (None, _) => grey_tile(&picture),
-    };
-    let name = format!("app-icon-{id}-{in_colour}");
+    let pixels = grey_tile(&picture);
+    let name = format!("grey-app-icon-{id}");
     let texture = ctx.load_texture(name, egui::ColorImage::from_rgba_unmultiplied(size, &pixels), egui::TextureOptions::LINEAR);
     ctx.data_mut(|d| d.insert_temp(key, texture.clone()));
     Some(egui::Image::new(&texture))
@@ -158,31 +147,6 @@ fn blank_tile(w: u32, h: u32, tile: [u8; 3]) -> Vec<u8> {
             let at = ((y * w + x) * 4) as usize;
             out[at..at + 3].copy_from_slice(&tile);
             out[at + 3] = (alpha * 255.0) as u8;
-        }
-    }
-    out
-}
-
-/// Draws the white glyph of `picture`, recoloured, centred on a rounded square of `tile`.
-fn on_tile(picture: &image::RgbaImage, tile: [u8; 3], glyph: [u8; 3]) -> Vec<u8> {
-    let (w, h) = (picture.width(), picture.height());
-    let mut out = blank_tile(w, h, tile);
-    // Glyph: the picture's opaque area, scaled to 58 % of the tile.
-    let bounds = picture.enumerate_pixels().filter(|(_, _, p)| p[3] > 8).fold(None, |b: Option<(u32, u32, u32, u32)>, (x, y, _)| {
-        Some(b.map_or((x, y, x, y), |(x0, y0, x1, y1)| (x0.min(x), y0.min(y), x1.max(x), y1.max(y))))
-    });
-    let Some((x0, y0, x1, y1)) = bounds else { return out };
-    let (gw, gh) = (x1 - x0 + 1, y1 - y0 + 1);
-    let fit = (w as f32 * 0.58) / gw.max(gh) as f32;
-    let (tw, th) = (((gw as f32 * fit).round() as u32).max(1), ((gh as f32 * fit).round() as u32).max(1));
-    let cropped = image::imageops::crop_imm(picture, x0, y0, gw, gh).to_image();
-    let scaled = image::imageops::resize(&cropped, tw, th, image::imageops::FilterType::Lanczos3);
-    let (ox, oy) = ((w - tw) / 2, (h - th) / 2);
-    for (x, y, p) in scaled.enumerate_pixels() {
-        let a = f32::from(p[3]) / 255.0;
-        let at = (((oy + y) * w + ox + x) * 4) as usize;
-        for c in 0..3 {
-            out[at + c] = (f32::from(glyph[c]) * a + f32::from(out[at + c]) * (1.0 - a)).round() as u8;
         }
     }
     out
@@ -370,14 +334,41 @@ mod tests {
 
 #[cfg(test)]
 mod grey_tile_tests {
-    use super::{BRAND_TILES, GREY_GLYPH, GREY_TILE, glyph_mask, grey_tile, on_tile};
+    use super::{GREY_GLYPH, GREY_TILE, glyph_mask, grey_tile};
     use flowapps_launcher_core::catalog::{SUITE, app_icon_png};
 
+    fn picture(id: &str) -> image::RgbaImage {
+        image::load_from_memory(app_icon_png(id).unwrap()).unwrap().to_rgba8()
+    }
+
+    /// The logos look the same size: the same overall size for every shape (the square root of width
+    /// times height), none so long that it nears the tile's edge, all centred. A new icon that fails
+    /// needs its logo scaled to 60 % of the tile, or to 74 % along its longest side if it is a long one.
+    #[test]
+    fn every_logo_is_the_same_size_with_the_same_space_around_it() {
+        for app in &SUITE {
+            let picture = picture(app.id);
+            let side = picture.width();
+            assert_eq!((side, picture.height()), (256, 256), "{} icon size", app.id);
+            let mask = glyph_mask(&picture).unwrap_or_else(|| panic!("{}: no glyph found", app.id));
+            let (mut x0, mut x1, mut y0, mut y1) = (side, 0, side, 0);
+            for (i, _) in mask.iter().enumerate().filter(|(_, a)| **a > 0.5) {
+                let (x, y) = (i as u32 % side, i as u32 / side);
+                (x0, x1, y0, y1) = (x0.min(x), x1.max(x + 1), y0.min(y), y1.max(y + 1));
+            }
+            let share = |a: u32, b: u32| (b - a) as f32 / side as f32;
+            let (w, h) = (share(x0, x1), share(y0, y1));
+            assert!((0.57..=0.68).contains(&(w * h).sqrt()), "{} logo is {w:.2} x {h:.2} of its tile", app.id);
+            assert!(w.max(h) <= 0.75, "{} logo is {w:.2} x {h:.2}, too near the edge", app.id);
+            let off = |a: u32, b: u32| ((a + b) as f32 / 2.0 / side as f32 - 0.5).abs();
+            assert!(off(x0, x1) < 0.02 && off(y0, y1) < 0.02, "{} logo is off centre", app.id);
+        }
+    }
+
     fn grey(id: &str) -> (u32, Vec<u8>) {
-        let picture = image::load_from_memory(app_icon_png(id).unwrap()).unwrap().to_rgba8();
-        let own = BRAND_TILES.iter().any(|t| t.0 == id);
-        assert!(own || glyph_mask(&picture).is_some(), "{id}: no glyph found, so its tile would not match the others");
-        (picture.width(), if own { on_tile(&picture, GREY_TILE, GREY_GLYPH) } else { grey_tile(&picture) })
+        let picture = picture(id);
+        assert!(glyph_mask(&picture).is_some(), "{id}: no glyph found, so its tile would not match the others");
+        (picture.width(), grey_tile(&picture))
     }
 
     /// Every app that is not installed has the same tile, with a glyph in the same grey on it.
@@ -429,14 +420,8 @@ mod preview_tests {
         for (n, app) in apps.iter().enumerate() {
             let png = flowapps_launcher_core::catalog::app_icon_png(app.id).unwrap_or_default();
             let picture = image::load_from_memory(png).unwrap().to_rgba8();
-            let tile = super::BRAND_TILES.iter().find(|t| t.0 == app.id);
             for (row, colour) in [true, false].into_iter().enumerate() {
-                let px = match (tile, colour) {
-                    (Some(&(_, t, g)), true) => super::on_tile(&picture, t, g),
-                    (Some(_), false) => super::on_tile(&picture, super::GREY_TILE, super::GREY_GLYPH),
-                    (None, true) => picture.clone().into_raw(),
-                    (None, false) => super::grey_tile(&picture),
-                };
+                let px = if colour { picture.clone().into_raw() } else { super::grey_tile(&picture) };
                 let icon = image::RgbaImage::from_raw(picture.width(), picture.height(), px).unwrap();
                 let icon = image::imageops::resize(&icon, 128, 128, image::imageops::FilterType::Lanczos3);
                 image::imageops::overlay(&mut sheet, &icon, n as i64 * 136 + 4, row as i64 * 136 + 4);
