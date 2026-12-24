@@ -248,7 +248,7 @@ publisher = "Reach Neo"
 msi_publisher = "FlowApps"
 [apps.details]
 headline = "Clean up your Mac and keep an eye on it."
-about = "A free, open source tool that finds junk, uninstalls apps and shows disk, memory, battery and processor status. It starts in Practice mode, and files you remove go to the Trash. Built on Mole."
+about = "A free, open source tool that finds junk and forgotten files, uninstalls apps and shows disk, memory, battery and processor status. You see the full list and confirm before anything is removed, and files you remove go to the Trash. Built on Mole."
 platforms = "macOS"
 
 [[apps.details.features]]
@@ -256,8 +256,8 @@ title = "Always in the menu bar"
 text = "Click the icon for your Mac's health and what is using the most memory."
 
 [[apps.details.features]]
-title = "Safe to try"
-text = "Practice mode shows what would happen and changes nothing."
+title = "You decide what goes"
+text = "Scanning only looks. Files you remove go to the Trash, and you can put them back until you empty it."
 
 [[apps]]
 id = "vpnflow"
